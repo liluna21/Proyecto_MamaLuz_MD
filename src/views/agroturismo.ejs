@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Recorridos & Cosecha - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+
+    <%
+        const listaServicios = (typeof servicios !== 'undefined' && Array.isArray(servicios)) ? servicios : [];
+        const hoyIso = new Date().toISOString().split('T')[0];
+    %>
+
+    <main class="container my-5" style="max-width: 950px;">
+        <div class="text-center mb-5">
+            <h1 class="fw-bold" style="color: #54311b;">🌾 Recorridos &amp; Cosecha</h1>
+            <p class="text-muted">Conéctate con la tierra, los animales de granja y la tradición lechera en Chuscales.</p>
+        </div>
+
+        <div class="row g-4">
+            <% listaServicios.forEach((s, index) => { %>
+                <% const galeria = (typeof s.imagenes !== 'undefined' && Array.isArray(s.imagenes)) ? s.imagenes : []; %>
+                <% const precioServicio = Math.max(0, Number(s.precio || 25000)); %>
+                <% const idServicioSeguro = String(s.id || ('agro-' + (index + 1))).trim().slice(0, 50); %>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white p-4">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-warning text-dark mb-2">Experiencia Agroturística</span>
+                                <h3 class="fw-bold text-dark m-0"><%= s.titulo %></h3>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold fs-5 text-success">$ <%= precioServicio.toLocaleString('es-CO') %></div>
+                                <small class="text-muted">por persona</small>
+                            </div>
+                        </div>
+
+                        <p class="text-secondary mb-4"><%= s.descripcion %></p>
+                        
+                        <!-- Galería múltiple de fotos para esta sección -->
+                        <div class="row g-3 mb-4">
+                            <% galeria.forEach(img => { %>
+                                <div class="col-md-3 col-6">
+                                    <div class="overflow-hidden rounded-3 shadow-sm" style="height: 160px;">
+                                        <img src="<%= img %>" class="w-100 h-100 object-fit-cover" alt="<%= s.titulo %>" style="transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    </div>
+                                </div>
+                            <% }) %>
+                        </div>
+
+                        <!-- Selector de cupos y botón Agregar al Carrito (sin enviar precios ni datos manipulables al backend) -->
+                        <form action="/carrito/agregar" method="POST" class="row g-2 align-items-end pt-3 border-top form-agregar-agro"
+                              data-precio-referencia="<%= precioServicio %>"
+                              data-nombre-servicio="<%= s.titulo %>">
+                            <input type="hidden" name="id_item" value="<%= idServicioSeguro %>">
+                            <input type="hidden" name="tipo" value="experiencia">
+
+                            <div class="col-6 col-md-3">
+                                <label for="cupos-agro-<%= index %>" class="form-label small text-muted mb-1">Cupos / Personas</label>
+                                <input type="number" id="cupos-agro-<%= index %>" name="cantidad" class="form-control form-control-sm" min="1" max="25" step="1" value="1" required>
+                            </div>
+
+                            <div class="col-6 col-md-5">
+                                <label for="fecha-agro-<%= index %>" class="form-label small text-muted mb-1">Fecha tentativa</label>
+                                <input type="date" id="fecha-agro-<%= index %>" name="fecha_experiencia" class="form-control form-control-sm" min="<%= hoyIso %>" required>
+                            </div>
+
+                            <div class="col-12 col-md-4 d-grid">
+                                <button type="submit" class="btn btn-warning fw-bold text-dark rounded-pill btn-sm py-2 btn-agregar-agro">
+                                    🛒 Agregar al Carrito
+                                </button>
+                            </div>
+
+                            <!-- Mensaje visible de agregado al carrito en la tarjeta -->
+                            <div class="col-12 d-none mensaje-agregado-inline mt-2">
+                                <div class="alert alert-success py-2 px-3 mb-0 small rounded-3">
+                                    ✅ <strong class="estado-titulo-inline">Agregado al carrito:</strong> <span class="detalle-confirmacion"></span>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="/" class="btn btn-dark rounded-pill px-4">Volver al Inicio</a>
+        </div>
+    </main>
+
+    <!-- Notificación flotante de confirmación -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="toastCarritoAgro" class="toast align-items-center text-bg-success border-0 rounded-4 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold" id="textoToastCarritoAgro">
+                    🛒 Agregado al carrito.
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+            </div>
+        </div>
+    </div>
+
+    <%- include('Partials/footer') %>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const formularios = document.querySelectorAll('.form-agregar-agro');
+            const toastEl = document.getElementById('toastCarritoAgro');
+            const textoToastEl = document.getElementById('textoToastCarritoAgro');
+            const toastBootstrap = toastEl && window.bootstrap ? new bootstrap.Toast(toastEl, { delay: 3000 }) : null;
+            const fechaMinimaHoy = new Date().toISOString().split('T')[0];
+
+            function mostrarNotificacion(tipo, mensaje) {
+                if (toastEl && textoToastEl && toastBootstrap) {
+                    toastEl.classList.remove('text-bg-success', 'text-bg-danger', 'text-bg-warning');
+                    toastEl.classList.add(`text-bg-${tipo}`);
+                    textoToastEl.textContent = mensaje;
+                    toastBootstrap.show();
+                }
+            }
+
+            function actualizarContadorNavbar(totalItems) {
+                if (!Number.isFinite(Number(totalItems))) return;
+                document.querySelectorAll('.badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
+                    el.textContent = String(totalItems);
+                });
+            }
+
+            formularios.forEach(form => {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+
+                    // Disponibilidad: Prevención de doble envío concurrente por tarjeta
+                    if (form.dataset.enviando === 'true') {
+                        return;
+                    }
+
+                    const formData = new FormData(form);
+                    const idItem = String(formData.get('id_item') || '').trim().slice(0, 50);
+                    const cantidad = Number(formData.get('cantidad'));
+                    const fechaExperiencia = String(formData.get('fecha_experiencia') || '').trim();
+                    const nombreServicio = String(form.dataset.nombreServicio || 'Experiencia Agroturística').trim();
+                    const precioReferencia = Math.max(0, Number(form.dataset.precioReferencia || 25000));
+
+                    // Integridad: Validar rango de cupos enteros (1..25) y fecha vigente (>= hoy)
+                    if (!idItem || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 25) {
+                        mostrarNotificacion('danger', '⚠️ Selecciona una cantidad válida entre 1 y 25 cupos.');
+                        return;
+                    }
+
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaExperiencia) || fechaExperiencia < fechaMinimaHoy) {
+                        mostrarNotificacion('danger', '⚠️ Selecciona una fecha igual o posterior a hoy.');
+                        return;
+                    }
+
+                    const payloadServidor = {
+                        id_item: idItem,
+                        id_productos: idItem,
+                        tipo: 'experiencia',
+                        nombre: nombreServicio,
+                        cantidad,
+                        fecha: fechaExperiencia,
+                        fecha_experiencia: fechaExperiencia
+                    };
+
+                    const btn = form.querySelector('.btn-agregar-agro');
+                    const textoOriginal = btn ? btn.innerHTML : '🛒 Agregar al Carrito';
+                    form.dataset.enviando = 'true';
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.innerHTML = 'Agregando...';
+                    }
+
+                    const bloqueInline = form.querySelector('.mensaje-agregado-inline');
+                    const alertaInline = bloqueInline ? bloqueInline.querySelector('.alert') : null;
+                    const tituloInline = form.querySelector('.estado-titulo-inline');
+                    const detalleInline = form.querySelector('.detalle-confirmacion');
+
+                    try {
+                        const respuesta = await fetch(form.action, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            credentials: 'same-origin',
+                            body: JSON.stringify(payloadServidor)
+                        });
+
+                        const resultado = await respuesta.json().catch(() => ({}));
+                        if (!respuesta.ok || resultado.ok === false) {
+                            throw new Error(resultado.mensaje || 'No se pudo registrar la reserva en el carrito del servidor.');
+                        }
+
+                        const precioUnitarioReal = Math.max(0, Number(resultado.precioUnitario || precioReferencia));
+                        const subtotal = precioUnitarioReal * cantidad;
+                        const resumen = `${nombreServicio} (${cantidad} cupo${cantidad > 1 ? 's' : ''}, fecha ${fechaExperiencia}) · $ ${subtotal.toLocaleString('es-CO')}`;
+
+                        actualizarContadorNavbar(resultado.totalItems);
+
+                        if (bloqueInline && alertaInline && tituloInline && detalleInline) {
+                            alertaInline.classList.remove('alert-danger');
+                            alertaInline.classList.add('alert-success');
+                            tituloInline.textContent = 'Agregado al carrito:';
+                            detalleInline.textContent = resumen;
+                            bloqueInline.classList.remove('d-none');
+                        }
+
+                        if (btn) {
+                            btn.innerHTML = '✔️ Agregado al Carrito';
+                            btn.classList.remove('btn-warning', 'text-dark');
+                            btn.classList.add('btn-success', 'text-white');
+                            setTimeout(() => {
+                                btn.innerHTML = textoOriginal;
+                                btn.classList.remove('btn-success', 'text-white');
+                                btn.classList.add('btn-warning', 'text-dark');
+                            }, 2200);
+                        }
+
+                        mostrarNotificacion('success', `🛒 Agregado al carrito: ${resumen}`);
+                    } catch (err) {
+                        if (bloqueInline && alertaInline && tituloInline && detalleInline) {
+                            alertaInline.classList.remove('alert-success');
+                            alertaInline.classList.add('alert-danger');
+                            tituloInline.textContent = 'No se pudo agregar:';
+                            detalleInline.textContent = err.message || 'Verifica tu conexión e intenta nuevamente.';
+                            bloqueInline.classList.remove('d-none');
+                        }
+                        if (btn) {
+                            btn.innerHTML = textoOriginal;
+                        }
+                        mostrarNotificacion('danger', `❌ ${err.message || 'Error al agregar la experiencia al carrito.'}`);
+                    } finally {
+                        form.dataset.enviando = 'false';
+                        if (btn) {
+                            btn.disabled = false;
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>

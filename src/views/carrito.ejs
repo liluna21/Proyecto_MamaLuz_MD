@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> <%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Tu Pedido - Comida Típica de Mamá Luz' %> </title>    
+    <%- include('Partials/head') %>
+</head>
+
+<body style="background-color: #fdf8f5; padding-top: 85px;">
+
+    <%- include('Partials/navigation') %>
+
+    <main class="container-fluid my-4 d-flex flex-column justify-content-center align-items-center px-2">
+
+        <div class="card bg-white text-dark p-3 p-md-4 shadow-lg w-100" style="max-width: 950px; border-radius: 15px; border: none;">
+
+            <div class="container-fluid mt-2 px-1">
+
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                    <h2 class="fw-bold text-dark m-0">🛒 Tu Pedido</h2>
+                    <a href="/menu" class="btn btn-outline-secondary btn-sm fw-bold rounded-pill">← Volver al Menú</a>
+                </div>
+
+                <% const catalogo = (typeof productos !== 'undefined' && Array.isArray(productos)) ? productos : []; %>
+                <% const itemsCarrito = (typeof carrito !== 'undefined' && Array.isArray(carrito)) ? carrito : []; %>
+                <% const usrCarrito = (typeof usuario !== 'undefined' && usuario && (usuario.usuario || usuario.correo || usuario.nombre || usuario.id_cliente)) ? usuario : null; %>
+                <%
+                    const totalCalculadoCarrito = itemsCarrito.reduce((acum, item) => {
+                        const matchPrecio = catalogo.find(p => Number(p.id) === Number(item.id_producto) || p.nombre === item.plato);
+                        const precioUnit = Number(matchPrecio ? (matchPrecio.precio ?? matchPrecio.precio_venta ?? 0) : (item.precio ?? item.precio_venta ?? 0));
+                        const cant = Number(item.cantidad || 1);
+                        return acum + (precioUnit * cant);
+                    }, 0);
+                    const totalBaseNumerico = (typeof total !== 'undefined' && total !== null && Number(total) > 0)
+                        ? Number(total)
+                        : totalCalculadoCarrito;
+                %>
+
+                <% if (itemsCarrito.length > 0) { %>
+                    <div class="table-responsive mb-4">
+                        <table class="table table-bordered align-middle bg-white shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                            <thead style="background-color: #343a40; color: white;">
+                                <tr>
+                                    <th scope="col" class="py-3 px-3">Platillo</th>
+                                    <th scope="col" class="py-3 px-3">Precio Unitario</th>
+                                    <th scope="col" class="py-3 px-3" style="width: 140px;">Cantidad</th>
+                                    <th scope="col" class="py-3 px-3">Subtotal</th>
+                                    <th scope="col" class="py-3 px-3 text-center" style="width: 110px;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% itemsCarrito.forEach((item, index) => { %>
+                                    <% 
+                                        const matchPrecio = catalogo.find(p => Number(p.id) === Number(item.id_producto) || p.nombre === item.plato);
+                                        const precioUnitVal = Number(matchPrecio ? (matchPrecio.precio ?? matchPrecio.precio_venta ?? 0) : (item.precio ?? item.precio_venta ?? 0));
+                                        const cantidadVal = Number(item.cantidad || 1);
+                                        const subtotalVal = precioUnitVal * cantidadVal;
+                                        const stockItem = (matchPrecio && typeof matchPrecio.stock === 'number' && !Number.isNaN(matchPrecio.stock))
+                                            ? Math.max(1, Math.min(50, matchPrecio.stock))
+                                            : 20;
+                                    %>
+                                    <tr>
+                                        <td class="fw-semibold text-dark px-3">
+                                            <%= item.plato %>
+                                            <!-- 🍓 MOSTRAR SABOR SELECCIONADO Y OBSERVACIÓN EN EL CARRITO -->
+                                            <% if (item.opcionSabor) { %>
+                                                <div class="small text-danger fw-bold mt-1">✨ <%= item.opcionSabor %></div>
+                                            <% } %>
+                                            <% if (item.observacionPlato) { %>
+                                                <div class="small text-muted italic mt-1">📝 Nota: "<%= item.observacionPlato %>"</div>
+                                            <% } %>
+                                        </td>
+                                        <td class="px-3 text-muted">$<%= precioUnitVal.toLocaleString('es-CO') %></td>
+                                        <td class="px-3">
+                                            <form action="/actualizar-cantidad" method="POST" class="d-flex align-items-center gap-1 m-0 form-protegido-envio">
+                                                <input type="hidden" name="index" value="<%= index %>">
+                                                <input type="number" name="cantidad" value="<%= cantidadVal %>" min="1" max="<%= stockItem %>" required class="form-control form-control-sm text-center fw-bold" style="width: 65px;">
+                                                <button type="submit" class="btn btn-secondary btn-sm py-1 px-2 fw-bold" style="font-size: 0.75rem;">OK</button>
+                                            </form>
+                                        </td>
+                                        <td class="px-3 fw-bold text-success">$<%= subtotalVal.toLocaleString('es-CO') %></td>
+                                        <td class="px-3 text-center">
+                                            <form action="/eliminar-item" method="POST" class="m-0 form-protegido-envio">
+                                                <input type="hidden" name="index" value="<%= index %>">
+                                                <button type="submit" class="btn btn-danger btn-sm px-3 py-1 fw-bold" style="font-size: 0.8rem;">Eliminar</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 🎁 CANJE DE CUPÓN PROMOCIONAL -->
+                    <div class="bg-light p-3 rounded shadow-sm mb-4 border">
+                        <label for="inputCodigoCupon" class="form-label fw-bold small text-dark mb-2">
+                            🎁 Cupón de Promoción
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input
+                                type="text"
+                                id="inputCodigoCupon"
+                                class="form-control text-uppercase"
+                                maxlength="30"
+                                placeholder="Ingresa tu código (ej. PARAMO15 o FOGONGRATIS)"
+                                aria-label="Código de cupón"
+                            >
+                            <button type="button" id="btnCanjearCupon" class="btn btn-warning fw-bold px-3">
+                                Canjear Cupón
+                            </button>
+                            <button type="button" id="btnRemoverCupon" class="btn btn-outline-secondary d-none">
+                                Quitar
+                            </button>
+                        </div>
+                        <div id="estadoCuponCarrito" class="form-text mt-2 small text-muted">
+                            Aplica un cupón disponible para ver el ajuste en tu total.
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center bg-white p-3 rounded shadow-sm mb-4 border">
+                        <div class="d-flex gap-2 mb-2 mb-md-0">
+                            <a href="/menu" class="btn btn-outline-secondary btn-sm fw-bold">← Seguir pidiendo</a>
+                            <form action="/limpiar-pedido" method="POST" class="m-0 form-protegido-envio">
+                                <button type="submit" class="btn btn-outline-danger btn-sm fw-bold">Vaciar Carrito</button>
+                            </form>
+                        </div>
+                        <div class="text-md-end">
+                            <div id="filaDescuentoCarrito" class="small text-success fw-semibold d-none">
+                                Descuento / Beneficio (<span id="etiquetaCuponAplicado"></span>): -<span id="montoDescuentoCarrito">$0</span>
+                            </div>
+                            <div class="fs-5 fw-bold text-dark">
+                                Total a Pagar: <span id="totalPagarCarrito" class="text-success fs-4 ms-2">$<%= totalBaseNumerico.toLocaleString('es-CO') %></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FORMULARIO DE CONFIRMACIÓN MULTI-MODALIDAD (Total y cupón se revalidan en backend) -->
+                    <form id="formConfirmarPedido" action="/confirmar-pedido" method="POST" class="bg-light p-3 rounded mb-3 border text-start">
+                        <input type="hidden" id="campoCuponAplicado" name="cuponAplicado" value="">
+
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3" style="color: #5c3317;">
+                            🛎️ Modalidad de Entrega / Solicitud
+                        </h6>
+
+                        <div class="mb-3">
+                            <div class="btn-group-vertical flex-column flex-sm-row w-100 gap-2" role="group" aria-label="Modalidad de Pedido">
+                                <input type="radio" class="btn-check" name="tipoModalidad" id="opcionDomicilio" value="DOMICILIO" 
+                                       <%= (typeof mesaDetectada === 'undefined' || !mesaDetectada) ? 'checked' : '' %> 
+                                       onchange="alternarModalidad()">
+                                <label class="btn btn-outline-warning fw-bold text-dark py-2 border rounded shadow-sm w-100" for="opcionDomicilio">
+                                    🛵 Domicilio
+                                </label>
+
+                                <input type="radio" class="btn-check" name="tipoModalidad" id="opcionMesa" value="MESA" 
+                                       <%= (typeof mesaDetectada !== 'undefined' && mesaDetectada) ? 'checked' : '' %> 
+                                       onchange="alternarModalidad()">
+                                <label class="btn btn-outline-warning fw-bold text-dark py-2 border rounded shadow-sm w-100" for="opcionMesa">
+                                    🍽️ En Mesa
+                                </label>
+
+                                <input type="radio" class="btn-check" name="tipoModalidad" id="opcionLlevar" value="LLEVAR" 
+                                       onchange="alternarModalidad()">
+                                <label class="btn btn-outline-warning fw-bold text-dark py-2 border rounded shadow-sm w-100" for="opcionLlevar">
+                                    🛍️ Llevar
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE 1: DOMICILIO -->
+                        <div id="seccionDomicilio">
+                            <div class="mb-2">
+                                <label for="direccion" class="form-label fw-bold small text-dark mb-1">Dirección Exacta <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="direccion" name="direccion" maxlength="150"
+                                       value="<%= (usrCarrito && (usrCarrito.direccionPredeterminada || usrCarrito.direccion)) ? (usrCarrito.direccionPredeterminada || usrCarrito.direccion) : '' %>"
+                                       placeholder="Ej: Calle 4 # 5-12 / Carrera 3 Norte">
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="barrioVereda" class="form-label fw-bold small text-dark mb-1">Barrio / Sector / Vereda <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="barrioVereda" name="barrioVereda" maxlength="80"
+                                       value="<%= (usrCarrito && (usrCarrito.barrioPredeterminado || usrCarrito.barrioVereda)) ? (usrCarrito.barrioPredeterminado || usrCarrito.barrioVereda) : '' %>"
+                                       placeholder="Ej: Barrio Centro / Vereda Gabriel López">
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="telefonoDomicilio" class="form-label fw-bold small text-dark mb-1">Teléfono / WhatsApp de Entrega <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control form-control-sm" id="telefonoDomicilio" name="telefonoDomicilio" maxlength="20"
+                                       value="<%= (usrCarrito && usrCarrito.telefono) ? usrCarrito.telefono : '' %>"
+                                       placeholder="Ej: 3227391583">
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="referencia" class="form-label fw-bold small text-dark mb-1">Punto de Referencia <span class="text-muted fw-normal">(Opcional)</span></label>
+                                <input type="text" class="form-control form-control-sm" id="referencia" name="referencia" maxlength="150"
+                                       value="<%= (usrCarrito && (usrCarrito.referenciaPredeterminada || usrCarrito.referencia)) ? (usrCarrito.referenciaPredeterminada || usrCarrito.referencia) : '' %>"
+                                       placeholder="Ej: Cerca a la caseta comunal">
+                            </div>
+
+                            <!-- 📍 UBICACIÓN EXACTA CON CAMPO EDITABLE Y GPS OPCIONAL -->
+                            <div class="mb-2">
+                                <label for="urlMapsCliente" class="form-label fw-bold small text-dark mb-1">
+                                    Ubicación en Google Maps / Enlace GPS <span class="text-muted fw-normal">(Opcional)</span>
+                                </label>
+                                <div class="input-group input-group-sm mb-1">
+                                    <input type="text" class="form-control" id="urlMapsCliente" name="urlMapsCliente" maxlength="250"
+                                           value="<%= (usrCarrito && (usrCarrito.mapsPredeterminado || usrCarrito.urlMapsCliente)) ? (usrCarrito.mapsPredeterminado || usrCarrito.urlMapsCliente) : '' %>"
+                                           placeholder="Pega aquí tu enlace de Google Maps o usa el botón de GPS">
+                                    <button type="button" class="btn btn-outline-danger fw-bold px-3" id="btnGeolocalizar" onclick="obtenerUbicacionGPS()" title="Capturar ubicación actual">
+                                        📍 GPS
+                                    </button>
+                                </div>
+                                <div id="estadoUbicacion" class="form-text text-muted" style="font-size: 0.73rem;">
+                                    💡 Tip: Puedes escribir o pegar tu enlace de Google Maps directamente, o hacer clic en "GPS" para autocompletar.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE 2: MESA -->
+                        <div id="seccionMesa" class="d-none">
+                            <div class="mb-2">
+                                <label for="numeroMesa" class="form-label fw-bold small text-dark mb-1">Seleccione su Mesa / Ubicación <span class="text-danger">*</span></label>
+                                <select class="form-select form-select-sm" id="numeroMesa" name="numeroMesa">
+                                    <option value="" disabled <%= (typeof mesaDetectada === 'undefined' || !mesaDetectada) ? 'selected' : '' %>>-- Elija su mesa --</option>
+                                    <option value="Mesa 01 - Fogón Principal" <%= (typeof mesaDetectada !== 'undefined' && mesaDetectada === 'Mesa 01 - Fogón Principal') ? 'selected' : '' %>>Mesa 01 - Fogón Principal</option>
+                                    <option value="Mesa 02 - Vista al Páramo" <%= (typeof mesaDetectada !== 'undefined' && mesaDetectada === 'Mesa 02 - Vista al Páramo') ? 'selected' : '' %>>Mesa 02 - Vista al Páramo</option>
+                                    <option value="Mesa 03 - Comedor Central" <%= (typeof mesaDetectada !== 'undefined' && mesaDetectada === 'Mesa 03 - Comedor Central') ? 'selected' : '' %>>Mesa 03 - Comedor Central</option>
+                                    <option value="Mesa 04 - Terraza" <%= (typeof mesaDetectada !== 'undefined' && mesaDetectada === 'Mesa 04 - Terraza') ? 'selected' : '' %>>Mesa 04 - Terraza</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="nombreClienteMesa" class="form-label fw-bold small text-dark mb-1">Nombre o Apodo del Cliente/Familia <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="nombreClienteMesa" name="nombreClienteMesa" maxlength="100"
+                                       value="<%= (usrCarrito && (usrCarrito.nombreCompleto || usrCarrito.nombre)) ? (usrCarrito.nombreCompleto || usrCarrito.nombre) : '' %>"
+                                       placeholder="Ej: Familia Gómez / Juan">
+                            </div>
+
+                            <div class="mb-2">
+                                <label for="observacionesCocina" class="form-label fw-bold small text-dark mb-1">Notas para Cocina <span class="text-muted fw-normal">(Opcional)</span></label>
+                                <input type="text" class="form-control form-control-sm" id="observacionesCocina" name="observacionesCocina" maxlength="180" placeholder="Ej: Sin ají, extra cuajada fresca">
+                            </div>
+                        </div>
+
+                        <!-- BLOQUE 3: LLEVAR -->
+                        <div id="seccionLlevar" class="d-none">
+                            <div class="mb-2">
+                                <label for="horaAproximada" class="form-label fw-bold small text-dark mb-1">Hora aproximada de reclamo <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control form-control-sm" id="horaAproximada" name="horaAproximada">
+                            </div>
+                            <div class="mb-2">
+                                <label for="nombreQuienRecoge" class="form-label fw-bold small text-dark mb-1">Nombre de quien reclama <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="nombreQuienRecoge" name="nombreQuienRecoge" maxlength="100"
+                                       value="<%= (usrCarrito && (usrCarrito.nombreCompleto || usrCarrito.nombre)) ? (usrCarrito.nombreCompleto || usrCarrito.nombre) : '' %>"
+                                       placeholder="Escriba su nombre completo">
+                            </div>
+                            <div class="mb-2">
+                                <label for="telefonoContactoLlevar" class="form-label fw-bold small text-dark mb-1">Teléfono Móvil / WhatsApp de Contacto <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control form-control-sm" id="telefonoContactoLlevar" name="telefonoContactoLlevar" maxlength="20"
+                                       value="<%= (usrCarrito && usrCarrito.telefono) ? usrCarrito.telefono : '' %>"
+                                       placeholder="Ej: 3101234567" pattern="[0-9]{10}">
+                            </div>
+                        </div>
+
+                        <!-- MEDIO DE CONTACTO -->
+                        <div id="seccionMedioContacto">
+                            <label class="form-label fw-bold small mb-2 text-dark border-top pt-2 w-100">Coordinar confirmación mediante:</label>
+                            <div class="d-flex justify-content-around mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="medioContacto" id="contactoCorreo" value="Correo Electrónico" checked>
+                                    <label class="form-check-label small text-dark fw-semibold" for="contactoCorreo">✉ Correo</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="medioContacto" id="contactoTelefono" value="Teléfono / WhatsApp">
+                                    <label class="form-check-label small text-dark fw-semibold" for="contactoTelefono">📱 WhatsApp</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-3">
+                            <button type="submit" id="btnConfirmarPedidoSubmit" class="btn btn-primary rounded-pill fw-bold" style="background-color: #0d6efd; border-color: #0d6efd;">Confirmar Pedido</button>
+                        </div>
+                    </form>
+                <% } else { %>
+                    <div class="text-center py-5">
+                        <p class="text-muted fs-5 mb-3">Aún no has agregado productos a tu pedido.</p>
+                        <a href="/menu" class="btn btn-warning fw-bold text-dark px-4 py-2 rounded-pill">Ver Catálogo de Platos</a>
+                    </div>
+                <% } %>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <%- include('Partials/footer') %>
+
+    <script id="datosBaseCarrito" type="application/json">
+        <%- JSON.stringify({ totalBase: totalBaseNumerico }) %>
+    </script>
+
+    <script>
+        const datosBaseCarritoEl = document.getElementById("datosBaseCarrito");
+        let TOTAL_BASE_PEDIDO = Number("<%= totalBaseNumerico %>") || 0;
+        try {
+            if (datosBaseCarritoEl && datosBaseCarritoEl.textContent) {
+                const parsedBase = JSON.parse(datosBaseCarritoEl.textContent);
+                if (typeof parsedBase.totalBase === "number" && !Number.isNaN(parsedBase.totalBase)) {
+                    TOTAL_BASE_PEDIDO = parsedBase.totalBase;
+                }
+            }
+        } catch (e) {
+            // Mantener valor numérico base
+        }
+
+        const CLAVE_CUPON_GUARDADO = "cuponCanjeadoMamaLuz";
+        const CUPONES_DISPONIBLES = {
+            "PARAMO15": {
+                tipo: "porcentaje",
+                valor: 0.15,
+                minimo: 30000,
+                mensaje: "15% de descuento en pedidos desde $30.000."
+            },
+            "FOGONGRATIS": {
+                tipo: "envio",
+                valor: 0,
+                minimo: 0,
+                mensaje: "Beneficio de domicilio gratis en Popayán aplicado al pedido."
+            }
+        };
+
+        function formatearMonedaCOP(valor) {
+            return "$" + Math.max(0, Math.round(Number(valor || 0))).toLocaleString("es-CO");
+        }
+
+        function evaluarCupon(codigoRaw) {
+            const codigo = (codigoRaw || "").trim().toUpperCase();
+            const inputCupon = document.getElementById("inputCodigoCupon");
+            const estadoEl = document.getElementById("estadoCuponCarrito");
+            const btnRemover = document.getElementById("btnRemoverCupon");
+            const filaDescuento = document.getElementById("filaDescuentoCarrito");
+            const etiquetaCupon = document.getElementById("etiquetaCuponAplicado");
+            const montoDescuentoEl = document.getElementById("montoDescuentoCarrito");
+            const totalPagarEl = document.getElementById("totalPagarCarrito");
+            const campoCupon = document.getElementById("campoCuponAplicado");
+
+            if (!codigo) {
+                if (filaDescuento) filaDescuento.classList.add("d-none");
+                if (btnRemover) btnRemover.classList.add("d-none");
+                if (totalPagarEl) totalPagarEl.textContent = formatearMonedaCOP(TOTAL_BASE_PEDIDO);
+                if (campoCupon) campoCupon.value = "";
+                if (estadoEl) {
+                    estadoEl.className = "form-text mt-2 small text-muted";
+                    estadoEl.textContent = "Aplica un cupón disponible para ver el ajuste en tu total.";
+                }
+                return;
+            }
+
+            if (inputCupon) inputCupon.value = codigo;
+
+            const configCupon = CUPONES_DISPONIBLES[codigo];
+            if (!configCupon) {
+                if (filaDescuento) filaDescuento.classList.add("d-none");
+                if (btnRemover) btnRemover.classList.remove("d-none");
+                if (totalPagarEl) totalPagarEl.textContent = formatearMonedaCOP(TOTAL_BASE_PEDIDO);
+                if (campoCupon) campoCupon.value = "";
+                if (estadoEl) {
+                    estadoEl.className = "form-text mt-2 small text-danger fw-semibold";
+                    estadoEl.textContent = `El cupón "${codigo}" no está registrado o no aplica en este momento.`;
+                }
+                return;
+            }
+
+            let descuento = 0;
+            if (configCupon.tipo === "porcentaje") {
+                if (TOTAL_BASE_PEDIDO >= configCupon.minimo) {
+                    descuento = Math.round(TOTAL_BASE_PEDIDO * configCupon.valor);
+                } else {
+                    if (filaDescuento) filaDescuento.classList.add("d-none");
+                    if (btnRemover) btnRemover.classList.remove("d-none");
+                    if (totalPagarEl) totalPagarEl.textContent = formatearMonedaCOP(TOTAL_BASE_PEDIDO);
+                    if (campoCupon) campoCupon.value = "";
+                    if (estadoEl) {
+                        estadoEl.className = "form-text mt-2 small text-warning fw-semibold";
+                        estadoEl.textContent = `El cupón ${codigo} requiere un pedido mínimo de ${formatearMonedaCOP(configCupon.minimo)}.`;
+                    }
+                    return;
+                }
+            }
+
+            const totalFinal = Math.max(0, TOTAL_BASE_PEDIDO - descuento);
+            if (btnRemover) btnRemover.classList.remove("d-none");
+            if (filaDescuento) filaDescuento.classList.remove("d-none");
+            if (etiquetaCupon) etiquetaCupon.textContent = codigo;
+            if (montoDescuentoEl) montoDescuentoEl.textContent = formatearMonedaCOP(descuento);
+            if (totalPagarEl) totalPagarEl.textContent = formatearMonedaCOP(totalFinal);
+            if (campoCupon) campoCupon.value = codigo;
+
+            if (estadoEl) {
+                estadoEl.className = "form-text mt-2 small text-success fw-semibold";
+                estadoEl.textContent = `✓ Cupón ${codigo} activo: ${configCupon.mensaje}`;
+            }
+
+            try {
+                localStorage.setItem(CLAVE_CUPON_GUARDADO, codigo);
+            } catch (e) {
+                // Ignorar errores de almacenamiento
+            }
+        }
+
+        function alternarModalidad() {
+            const opcionDomicilio = document.getElementById('opcionDomicilio')?.checked;
+            const opcionMesa = document.getElementById('opcionMesa')?.checked;
+            const opcionLlevar = document.getElementById('opcionLlevar')?.checked;
+
+            const seccionDomicilio = document.getElementById('seccionDomicilio');
+            const seccionMesa = document.getElementById('seccionMesa');
+            const seccionLlevar = document.getElementById('seccionLlevar');
+            const seccionMedioContacto = document.getElementById('seccionMedioContacto');
+
+            const inputDir = document.getElementById('direccion');
+            const inputBarrio = document.getElementById('barrioVereda');
+            const inputTelDom = document.getElementById('telefonoDomicilio');
+            const selectMesa = document.getElementById('numeroMesa');
+            const inputNombreMesa = document.getElementById('nombreClienteMesa');
+            const inputHora = document.getElementById('horaAproximada');
+            const inputNombreRecoge = document.getElementById('nombreQuienRecoge');
+            const inputTelefonoLlevar = document.getElementById('telefonoContactoLlevar');
+
+            if(seccionDomicilio) seccionDomicilio.classList.add('d-none');
+            if(seccionMesa) seccionMesa.classList.add('d-none');
+            if(seccionLlevar) seccionLlevar.classList.add('d-none');
+            if(seccionMedioContacto) seccionMedioContacto.classList.add('d-none');
+
+            if (inputDir) inputDir.required = false;
+            if (inputBarrio) inputBarrio.required = false;
+            if (inputTelDom) inputTelDom.required = false;
+            if (selectMesa) selectMesa.required = false;
+            if (inputNombreMesa) inputNombreMesa.required = false;
+            if (inputHora) inputHora.required = false;
+            if (inputNombreRecoge) inputNombreRecoge.required = false;
+            if (inputTelefonoLlevar) inputTelefonoLlevar.required = false;
+
+            if (opcionDomicilio) {
+                if(seccionDomicilio) seccionDomicilio.classList.remove('d-none');
+                if(seccionMedioContacto) seccionMedioContacto.classList.remove('d-none');
+                if (inputDir) inputDir.required = true;
+                if (inputBarrio) inputBarrio.required = true;
+                if (inputTelDom) inputTelDom.required = true;
+            } else if (opcionMesa) {
+                if(seccionMesa) seccionMesa.classList.remove('d-none');
+                if (selectMesa) selectMesa.required = true;
+                if (inputNombreMesa) inputNombreMesa.required = true;
+            } else if (opcionLlevar) {
+                if(seccionLlevar) seccionLlevar.classList.remove('d-none');
+                if (inputHora) inputHora.required = true;
+                if (inputNombreRecoge) inputNombreRecoge.required = true;
+                if (inputTelefonoLlevar) inputTelefonoLlevar.required = true;
+            }
+        }
+
+        function obtenerUbicacionGPS() {
+            const estado = document.getElementById('estadoUbicacion');
+            const btn = document.getElementById('btnGeolocalizar');
+            const inputMaps = document.getElementById('urlMapsCliente');
+
+            if (!navigator.geolocation) {
+                estado.innerHTML = '<span class="text-danger">Tu navegador no soporta la geolocalización.</span>';
+                return;
+            }
+
+            estado.innerHTML = '<span class="text-primary">Obteniendo coordenadas GPS...</span>';
+            btn.disabled = true;
+
+            navigator.geolocation.getCurrentPosition(
+                function (posicion) {
+                    const lat = posicion.coords.latitude;
+                    const lng = posicion.coords.longitude;
+                    const enlaceMaps = `https://www.google.com/maps?q=${lat},${lng}`;
+                    
+                    inputMaps.value = enlaceMaps;
+
+                    estado.innerHTML = `<span class="text-success fw-bold">✓ Coordenadas GPS cargadas con éxito en el campo de texto.</span>`;
+                    btn.disabled = false;
+                    btn.classList.remove('btn-outline-danger');
+                    btn.classList.add('btn-success');
+                    btn.innerHTML = '✓ GPS';
+                },
+                function (error) {
+                    btn.disabled = false;
+                    estado.innerHTML = '<span class="text-danger">No se pudo obtener la ubicación automática. Puedes ingresar tu enlace manualmente.</span>';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        // Prevención de doble envío en formularios críticos del carrito (Disponibilidad)
+        function bloquearDobleEnvioFormulario(formulario, textoProcesando) {
+            if (!formulario) return;
+            formulario.addEventListener("submit", function (e) {
+                if (formulario.dataset.enviando === "true") {
+                    e.preventDefault();
+                    return;
+                }
+                formulario.dataset.enviando = "true";
+                const botones = formulario.querySelectorAll('button[type="submit"], input[type="submit"]');
+                botones.forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.tagName === "BUTTON" && textoProcesando) {
+                        btn.innerHTML = textoProcesando;
+                    }
+                });
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            alternarModalidad();
+
+            const formConfirmar = document.getElementById("formConfirmarPedido");
+            const btnCanjear = document.getElementById("btnCanjearCupon");
+            const btnRemover = document.getElementById("btnRemoverCupon");
+            const inputCupon = document.getElementById("inputCodigoCupon");
+
+            bloquearDobleEnvioFormulario(formConfirmar, "Procesando pedido...");
+            document.querySelectorAll(".form-protegido-envio").forEach(f => {
+                bloquearDobleEnvioFormulario(f, null);
+            });
+
+            formConfirmar?.addEventListener("submit", () => {
+                try {
+                    localStorage.removeItem(CLAVE_CUPON_GUARDADO);
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+            });
+
+            btnCanjear?.addEventListener("click", () => {
+                evaluarCupon(inputCupon?.value || "");
+            });
+
+            inputCupon?.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    evaluarCupon(inputCupon.value);
+                }
+            });
+
+            btnRemover?.addEventListener("click", () => {
+                try {
+                    localStorage.removeItem(CLAVE_CUPON_GUARDADO);
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+                if (inputCupon) inputCupon.value = "";
+                evaluarCupon("");
+            });
+
+            const params = new URLSearchParams(window.location.search);
+            const cuponQuery = (params.get("cupon") || "").trim().toUpperCase();
+            let cuponGuardado = "";
+            try {
+                cuponGuardado = (localStorage.getItem(CLAVE_CUPON_GUARDADO) || "").trim().toUpperCase();
+            } catch (e) {
+                cuponGuardado = "";
+            }
+
+            const inicial = cuponQuery || cuponGuardado;
+            if (inicial) {
+                evaluarCupon(inicial);
+            }
+        });
+    </script>
+
+</body>
+
+</html>

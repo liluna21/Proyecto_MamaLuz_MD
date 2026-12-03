@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= etiqueta %></title>
+  <%- include('Partials/head') %>
+</head>
+
+<body style="background-color: #fdf8f5; padding-top: 85px;">
+
+  <%- include('Partials/navigation') %>
+
+  <!-- Usamos min-vh-100 y py-4 px-2 para un scroll natural en móviles sin recortar el footer -->
+  <main class="container-fluid min-vh-100 py-4 px-2 px-md-4 d-flex flex-column align-items-center justify-content-center">
+
+    <!-- SECCIÓN INSTITUCIONAL SOBRE NOSOTROS -->
+    <section class="card bg-dark text-white p-3 p-md-5 rounded-4 shadow-lg mb-4 w-100" style="max-width: 850px; border: none; background-color: #54311b !important;">
+      <div class="text-center mb-4">
+        <img src="/img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" width="110" height="110" class="rounded-circle shadow mb-3 bg-white p-1">
+        <h1 class="display-6 fs-3 fs-md-2 fw-bold text-uppercase mb-2">Sobre Nosotros</h1>
+        
+        <p class="text-warning fw-bold mb-1"
+        style="font-size: clamp(1.5rem, 2.5vw, 2rem);">
+        Comida Típica de Mamá Luz
+        </p>
+
+       <p class="fw-semibold fs-6 fs-md-5 mb-0"
+       style="color: #f8e5c8;">
+       Páramo, Tradición y Fogón
+       </p>     
+
+      </div>
+
+      <div class="fs-6 lh-lg" style="text-align: justify;">
+        <p class="mb-3">
+          En <strong>Comida Típica de Mamá Luz</strong> reunimos la cocina tradicional de fogón del páramo y el Cauca con una plataforma de pedidos pensada para brindar una atención clara, ágil y confiable en cada entrega.
+        </p>
+
+        <p class="mb-3">
+          <strong>Misión:</strong> Preservar y compartir la cocina tradicional campesina del páramo y el Cauca mediante preparaciones típicas de fogón (como sango de páramo, mote con habas, papa guata y cuajada fresca) y opciones artesanales refrescantes, brindando una atención cálida y un sistema de pedidos ágil, claro y confiable tanto en sede como en línea.
+        </p>
+
+        <p class="mb-3">
+          <strong>Visión:</strong> Consolidarse como un referente gastronómico y digital de comida típica caucana y de páramo que honra las raíces rurales de Totoró, Gabriel López y el Valle de Malvazá con presencia en Popayán, combinando autenticidad culinaria, confianza en el servicio y procesos ordenados para cada pedido.
+        </p>
+
+        <p class="mb-0">
+          <strong>Objetivo:</strong> Ofrecer platos típicos y bebidas o helados artesanales con sabor tradicional, porciones consistentes y tiempos de respuesta claros para consumo en mesa, para llevar o a domicilio, garantizando al mismo tiempo que el flujo de exploración del menú, selección de platos, cálculo de totales y registro de órdenes en la plataforma web opere de forma íntegra, disponible y segura para clientes y administración.
+        </p>
+      </div>
+    </section>
+
+
+    <!-- 🛣️ GALERÍA 1: VÍA PRINCIPAL Y ENTORNO -->
+    <section class="w-100 mb-4" style="max-width: 850px;">
+      <div class="text-center mb-3">
+        <h3 class="fw-bold fs-4" style="color: #54311b;">🛣️ Vía Principal y Acceso</h3>
+        <p class="text-muted small">El paso hacia la Vereda Chuscales y el sector EDS El Páramo.</p>
+      </div>
+      <div class="row justify-content-center g-3">
+        <div class="col-md-6 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/paisaje_1.jpeg" class="card-img-top" alt="Vía principal Totoró" style="height: 180px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Ruta 26 (Totoró – Inzá)</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Acceso principal hacia nuestra sede campestre.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    
+    <!-- 🔥 GALERÍA 2: FOGÓN TRADICIONAL -->
+    <section class="w-100 mb-4" style="max-width: 850px;">
+      <div class="text-center mb-3">
+        <h3 class="fw-bold fs-4" style="color: #54311b;">🔥 Nuestro Fogón a Leña</h3>
+        <p class="text-muted small">El calor de hogar y la preparación artesanal de los platos de páramo.</p>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/fogon_1.jpeg" class="card-img-top" alt="Fogón tradicional 1" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Tradición al Fuego</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Cocción lenta con leña de monte.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/fogon_2.jpeg" class="card-img-top" alt="Fogón tradicional 2" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Preparación en Olla</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Sabor auténtico y casero.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/fogon_3.jpeg" class="card-img-top" alt="Fogón tradicional 3" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Sazón de Páramo</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Amasijos y sopas reconfortantes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 🌄 GALERÍA 3: PAISAJES DE ALTA MONTAÑA -->
+    <section class="w-100 mb-4" style="max-width: 850px;">
+      <div class="text-center mb-3">
+        <h3 class="fw-bold fs-4" style="color: #54311b;">🌄 Paisajes de Nuestra Tierra</h3>
+        <p class="text-muted small">Postales naturales que rodean los caminos y praderas en Totoró.</p>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/paisaje_7.jpeg" class="card-img-top" alt="Valle de Malvazá" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Valle de Malvazá</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Verdes praderas altoandinas.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/paisaje_8.jpeg" class="card-img-top" alt="Cumbres andinas" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Cumbres y Horizontes</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Majestuosidad de la cordillera.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4 col-12">
+          <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
+            <img src="/img2/paisaje_9.jpeg" class="card-img-top" alt="Fuentes hídricas" style="height: 160px; object-fit: cover;">
+            <div class="card-body text-center p-3">
+              <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Fuentes Hídricas</h6>
+              <p class="text-muted small mb-0" style="font-size: 0.8rem;">Agua pura de vertiente y quebradas.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- BLOQUE INFORMATIVO: CLIMA Y HORA EN TIEMPO REAL DE LAS SEDES -->
+    <section class="w-100 mb-4" style="max-width: 850px;">
+      <div class="row justify-content-center g-3">
+        <!-- Tarjeta Clima Sede Totoró -->
+        <div class="col-12 col-md-6">
+          <div class="card text-white border-secondary shadow-sm text-center p-3 rounded-4 h-100" style="background-color: #54311b !important; border-color: #6d4127 !important;">
+            <h6 class="text-warning mb-2 fw-bold" style="font-size: 1.05rem;">🏔️ Sede Totoró (Páramo)</h6>
+            <p class="mb-1 text-white fw-semibold" style="font-size: 0.9rem;">
+              📅 <span id="fecha-totoro">Cargando fecha...</span> | 🕒 <span id="reloj-totoro" class="fw-bold">Cargando...</span>
+            </p>
+            <h5 id="clima-totoro" class="my-2 fw-bold" style="color: #ffca28;">🌤️ Consultando clima...</h5>
+            <small class="fw-medium" style="font-size: 0.88rem; color: #fef0d5;">Vereda Chuscales - Clima Frío de Montaña</small>
+          </div>
+        </div>
+
+        <!-- Tarjeta Clima Sede Popayán -->
+        <div class="col-12 col-md-6">
+          <div class="card text-white border-secondary shadow-sm text-center p-3 rounded-4 h-100" style="background-color: #54311b !important; border-color: #6d4127 !important;">
+            <h6 class="text-warning mb-2 fw-bold" style="font-size: 1.05rem;">🏙️ Sede Popayán</h6>
+            <p class="mb-1 text-white fw-semibold" style="font-size: 0.9rem;">
+              📅 <span id="fecha-popayan">Cargando fecha...</span> | 🕒 <span id="reloj-popayan" class="fw-bold">Cargando...</span>
+            </p>
+            <h5 id="clima-popayan" class="my-2 fw-bold" style="color: #ffca28;">🌤️ Consultando clima...</h5>
+            <small class="fw-medium" style="font-size: 0.88rem; color: #fef0d5;">Barrio Yambitará - Clima Templado</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 1: SEDE PRINCIPAL (TOTORÓ) -->
+    <section class="card text-dark p-3 p-md-4 shadow-lg mb-4 w-100" style="max-width: 850px; border-radius: 15px; background-color: #ffffff; border: none;">
+      <div class="text-center mb-3">
+        <h3 class="fw-bold mb-1 fs-4" style="color: #5c3317;">📍 Sede Principal (Totoró)</h3>
+        <p class="text-muted small mb-2 px-2">
+          Vereda Chuscales (Zona Campesina), Totoró - Cauca, Vía Totoró – Inzá (Ruta 26), Sector EDS El Páramo.
+        </p>
+        
+        <!-- Botón de geolocalización para el visitante -->
+        <button type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaTotoror', '2.51309199057628,-76.27423900034883')">
+          📍 Usar mi ubicación para ruta a Totoró
+        </button>
+      </div>
+
+      <!-- Mapa Interactivo Sede Principal (Chuscales / EDS El Páramo) -->
+      <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm border w-100 mt-2">
+        <iframe 
+          id="mapaTotoror"
+          src="https://www.google.com/maps?q=2.51309199057628,-76.27423900034883&hl=es&z=16&output=embed" 
+          width="100%" 
+          height="450" 
+          style="border:0;" 
+          allowfullscreen="" 
+          loading="lazy" 
+          referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: SEDE POPAYÁN (UBICACIÓN DEFINITIVA MEDIANTE COORDENADAS) -->
+    <section class="card text-dark p-3 p-md-4 shadow-lg mb-4 w-100" style="max-width: 850px; border-radius: 15px; background-color: #ffffff; border: none;">
+      <div class="text-center mb-3">
+        <h3 class="fw-bold mb-1 fs-4" style="color: #5c3317;">🏙️ Sede Popayán</h3>
+        <p class="text-muted small mb-2 px-2">
+          Carrera 6 # 31N - 144, Barrio Yambitará, Norte de Popayán - Cauca.
+        </p>
+
+        <!-- Botón de geolocalización para el visitante -->
+        <button type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaPopayan', '2.460571830533135,-76.58455866430295')">
+          📍 Usar mi ubicación para ruta a Popayán
+        </button>
+      </div>
+
+      <!-- Mapa Interactivo Sede Popayán con Coordenadas Exactas -->
+      <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm border w-100 mt-2">
+        <iframe 
+          id="mapaPopayan"
+          src="https://www.google.com/maps?q=2.460571830533135,-76.58455866430295&hl=es&z=18&output=embed" 
+          width="100%" 
+          height="450" 
+          style="border:0;" 
+          allowfullscreen="" 
+          loading="lazy" 
+          referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Inclusión del pie de página institucional -->
+  <%- include('Partials/footer') %>
+
+  <!-- SCRIPT PARA RELOJ, FECHA, CLIMA DE SEDES Y GEOLOCALIZACIÓN DE RUTAS -->
+  <script>
+    // 1. Actualiza hora y fecha para ambas sedes
+    function actualizarRelojesYFechasSedes() {
+      const ahora = new Date();
+      const opcionesFecha = { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric' };
+      const opcionesHora = { timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+      
+      const fechaTxt = ahora.toLocaleDateString('es-CO', opcionesFecha);
+      const horaTxt = ahora.toLocaleTimeString('es-CO', opcionesHora);
+
+      const elFechaTotoro = document.getElementById('fecha-totoro');
+      const elRelojTotoro = document.getElementById('reloj-totoro');
+      const elFechaPopayan = document.getElementById('fecha-popayan');
+      const elRelojPopayan = document.getElementById('reloj-popayan');
+
+      if (elFechaTotoro) elFechaTotoro.textContent = fechaTxt;
+      if (elRelojTotoro) elRelojTotoro.textContent = horaTxt;
+      if (elFechaPopayan) elFechaPopayan.textContent = fechaTxt;
+      if (elRelojPopayan) elRelojPopayan.textContent = horaTxt;
+    }
+
+    // 2. Consulta API Open-Meteo para las coordenadas exactas de cada sede
+    async function obtenerClimaSedes() {
+      try {
+        // Coordenadas Totoró (Chuscales ~2.5130, -76.2742)
+        const respTotoro = await fetch('https://api.open-meteo.com/v1/forecast?latitude=2.5130&longitude=-76.2742&current_weather=true');
+        const dataTotoro = await respTotoro.json();
+        if (dataTotoro && dataTotoro.current_weather) {
+          const tTotoro = Math.round(dataTotoro.current_weather.temperature);
+          document.getElementById('clima-totoro').innerHTML = `🌡️ ${tTotoro}°C (Totoró)`;
+        }
+
+        // Coordenadas Popayán (Yambitará ~2.4605, -76.5845)
+        const respPopayan = await fetch('https://api.open-meteo.com/v1/forecast?latitude=2.4605&longitude=-76.5845&current_weather=true');
+        const dataPopayan = await respPopayan.json();
+        if (dataPopayan && dataPopayan.current_weather) {
+          const tPopayan = Math.round(dataPopayan.current_weather.temperature);
+          document.getElementById('clima-popayan').innerHTML = `🌡️ ${tPopayan}°C (Popayán)`;
+        }
+      } catch (error) {
+        console.error("Error al consultar el clima de las sedes:", error);
+      }
+    }
+
+    // 3. Trazado de ruta GPS para los mapas interactivos
+    function ubicarVisitanteEnMapa(idIframe, coordenadasSede) {
+      const iframeMapa = document.getElementById(idIframe);
+
+      if (!navigator.geolocation) {
+        alert("Tu navegador no soporta la geolocalización.");
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        function (posicion) {
+          const latUsuario = posicion.coords.latitude;
+          const lngUsuario = posicion.coords.longitude;
+
+          iframeMapa.src = `https://www.google.com/maps?saddr=${latUsuario},${lngUsuario}&daddr=${coordenadasSede}&hl=es&z=15&output=embed`;
+        },
+        function (error) {
+          alert("No se pudo acceder a tu ubicación GPS. Por favor, verifica los permisos de tu navegador.");
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    }
+
+    // Inicialización del script al cargar la página
+    setInterval(actualizarRelojesYFechasSedes, 1000);
+    actualizarRelojesYFechasSedes();
+    obtenerClimaSedes();
+  </script>
+
+</body>
+
+</html>

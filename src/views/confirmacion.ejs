@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Confirmación de Pedido - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+
+<body style="padding-top: 85px; background-color: #fdfbf7;">
+
+    <%- include('Partials/navigation') %>
+
+    <%
+        const itemsComprados = (typeof productosComprados !== 'undefined' && Array.isArray(productosComprados)) ? productosComprados : [];
+        const subtotalOrden = (typeof subtotal !== 'undefined' && subtotal !== null && Number(subtotal) > 0)
+            ? Number(subtotal)
+            : itemsComprados.reduce((acc, item) => acc + (Number(item.precio || 0) * Number(item.cantidad || 1)), 0);
+        const descuentoOrden = Math.max(0, Number((typeof descuento !== 'undefined' && descuento) ? descuento : 0));
+        const totalOrden = (typeof total !== 'undefined' && total !== null)
+            ? Number(total)
+            : Math.max(0, subtotalOrden - descuentoOrden);
+        const efectivoRecibido = Math.max(0, Number((typeof efectivoConCuanto !== 'undefined' && efectivoConCuanto) ? efectivoConCuanto : 0));
+        const cambioEfectivo = (efectivoRecibido >= totalOrden && totalOrden > 0) ? (efectivoRecibido - totalOrden) : 0;
+        const ordenMostrar = (typeof numeroOrden !== 'undefined' && numeroOrden)
+            ? String(numeroOrden)
+            : ((typeof idVenta !== 'undefined' && idVenta) ? `#${idVenta}` : null);
+        const modalidadesPermitidas = ['DOMICILIO', 'MESA', 'LLEVAR'];
+        const modalidadSegura = (typeof modalidad !== 'undefined' && modalidad && modalidadesPermitidas.includes(String(modalidad).trim().toUpperCase()))
+            ? String(modalidad).trim().toUpperCase()
+            : null;
+        const cuponSeguro = (typeof cuponAplicado !== 'undefined' && cuponAplicado)
+            ? String(cuponAplicado).trim().toUpperCase().slice(0, 30)
+            : null;
+        const usrConfirmacion = (typeof usuario !== 'undefined' && usuario && typeof usuario === 'object' && (usuario.nombreCompleto || usuario.nombre || usuario.usuario))
+            ? usuario
+            : null;
+    %>
+
+    <div class="container my-5">
+        <div class="card shadow border-0 p-4 mx-auto" style="max-width: 700px; background-color: #ffffff; border-radius: 15px;">
+            <div class="text-center mb-4">
+                <span style="font-size: 3rem;">🎉</span>
+                <h2 class="fw-bold text-uppercase mt-2" style="color: #54311b;">¡Pedido Confirmado con Éxito!</h2>
+
+                <!-- 🎫 INSIGNIA CON EL NÚMERO DE ORDEN / FICHA -->
+                <% if (ordenMostrar) { %>
+                    <div class="mt-2">
+                        <span class="badge bg-dark text-warning fs-5 px-3 py-2 shadow-sm">
+                            Orden / Ficha: <%= ordenMostrar.startsWith('#') ? ordenMostrar : `#${ordenMostrar}` %>
+                        </span>
+                    </div>
+                <% } %>
+
+                <div class="alert alert-success mt-3 py-3" role="alert" style="font-size: 1.05rem;">
+                    <%= (typeof mensaje !== 'undefined' && mensaje) ? mensaje : '¡Tu pedido ha sido registrado con éxito y ya está siendo preparado por nuestra cocina!' %>
+                </div>
+            </div>
+
+            <div class="card bg-light border-0 p-3 mb-4">
+                <h5 class="fw-bold mb-3" style="color: #54311b;">📋 Resumen de tu Compra</h5>
+
+                <div class="d-flex flex-wrap gap-2 mb-3 small">
+                    <% if (usrConfirmacion) { %>
+                        <span class="badge bg-light text-dark border">Cliente: <%= usrConfirmacion.nombreCompleto || usrConfirmacion.nombre || usrConfirmacion.usuario %></span>
+                    <% } %>
+                    <% if (modalidadSegura) { %>
+                        <span class="badge bg-secondary">Modalidad: <%= modalidadSegura %></span>
+                    <% } %>
+                    <% if (typeof metodoPago !== 'undefined' && metodoPago) { %>
+                        <span class="badge bg-secondary">Pago: <%= metodoPago %></span>
+                    <% } %>
+                    <% if (cuponSeguro) { %>
+                        <span class="badge bg-warning text-dark">Cupón: <%= cuponSeguro %></span>
+                    <% } %>
+                </div>
+
+                <% if (itemsComprados.length > 0) { %>
+                    <ul class="list-group list-group-flush mb-3">
+                        <% itemsComprados.forEach(item => { %>
+                            <%
+                                const cantItem = Math.max(1, Number(item.cantidad || 1));
+                                const precioItem = Math.max(0, Number(item.precio || 0));
+                                const subtotalItem = cantItem * precioItem;
+                            %>
+                            <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
+                                <div>
+                                    <strong><%= item.plato %></strong>
+                                    <% if (item.opcionSabor) { %>
+                                        <div class="small text-danger fw-bold mt-1">✨ <%= item.opcionSabor %></div>
+                                    <% } %>
+                                    <% if (item.observacionPlato) { %>
+                                        <div class="small text-muted mt-1">📝 Nota: "<%= item.observacionPlato %>"</div>
+                                    <% } %>
+                                    <% if (precioItem > 0) { %>
+                                        <div class="small text-muted mt-1">$<%= precioItem.toLocaleString('es-CO') %> c/u</div>
+                                    <% } %>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-secondary rounded-pill d-block mb-1">Cantidad: <%= cantItem %></span>
+                                    <% if (subtotalItem > 0) { %>
+                                        <span class="small fw-bold text-success">$<%= subtotalItem.toLocaleString('es-CO') %></span>
+                                    <% } %>
+                                </div>
+                            </li>
+                        <% }) %>
+                    </ul>
+                <% } else { %>
+                    <p class="text-muted small mb-3">Orden registrada en el sistema de cocina.</p>
+                <% } %>
+
+                <% if (descuentoOrden > 0) { %>
+                    <div class="d-flex justify-content-between align-items-center small text-muted px-3 pt-2 border-top">
+                        <span>Subtotal:</span>
+                        <span>$<%= Number(subtotalOrden || 0).toLocaleString('es-CO') %></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small text-success fw-semibold px-3 py-1">
+                        <span>Descuento (<%= cuponSeguro ? cuponSeguro : 'Promoción' %>):</span>
+                        <span>-$<%= Number(descuentoOrden || 0).toLocaleString('es-CO') %></span>
+                    </div>
+                <% } %>
+
+                <div class="d-flex justify-content-between align-items-center fw-bold fs-5 px-3 pt-2 border-top">
+                    <span style="color: #54311b;">Total Cancelado:</span>
+                    <span class="text-success">$<%= Number(totalOrden || 0).toLocaleString('es-CO') %></span>
+                </div>
+
+                <% if (efectivoRecibido > 0) { %>
+                    <div class="small text-muted px-3 pt-2">
+                        Efectivo reportado: <strong>$<%= efectivoRecibido.toLocaleString('es-CO') %></strong>
+                        <% if (efectivoRecibido >= totalOrden) { %>
+                            — Cambio estimado: <strong class="text-dark">$<%= cambioEfectivo.toLocaleString('es-CO') %></strong>
+                        <% } %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="text-center">
+                <a href="/menu" class="btn btn-warning fw-bold rounded-pill px-5 shadow text-dark" style="background-color: #d99b26; border: none;">
+                    Hacer Nuevo Pedido / Volver al Menú
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <%- include('Partials/footer') %>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                localStorage.removeItem('cuponCanjeadoMamaLuz');
+            } catch (e) {
+                // Ignorar errores de almacenamiento local
+            }
+        });
+    </script>
+
+</body>
+
+</html>

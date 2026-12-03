@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="es">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Panel de Control - Comida Típicas de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+  </head>
+
+  <body style="padding-top: 85px;" class="bg-light">
+
+    <%- include('Partials/navigation') %>
+
+    <%
+        const usrDashboard = (typeof usuario !== 'undefined' && usuario) ? usuario : null;
+        const rolDashboard = String(usrDashboard?.rol || usrDashboard?.tipo || usrDashboard?.role || usrDashboard?.perfil || usrDashboard?.cargo || '').toLowerCase().trim();
+        const nombreDashboard = String(usrDashboard?.nombre || usrDashboard?.primerNombre || '').toLowerCase().trim();
+        const correoDashboard = String(usrDashboard?.correo || usrDashboard?.email || '').toLowerCase().trim();
+        const flagAdminDashboard = usrDashboard?.es_admin === true || usrDashboard?.esAdmin === true || usrDashboard?.isAdmin === true;
+        const esAdminDashboard = Boolean(usrDashboard) && (
+            flagAdminDashboard ||
+            ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolDashboard) ||
+            nombreDashboard === 'admin' ||
+            correoDashboard.startsWith('admin@')
+        );
+
+        const datosMetricas = (typeof metricas !== 'undefined' && metricas) ? metricas : {};
+        const ventasLista = (typeof ventasPorDia !== 'undefined' && Array.isArray(ventasPorDia))
+            ? ventasPorDia
+            : (Array.isArray(datosMetricas.ventasPorDia) ? datosMetricas.ventasPorDia : []);
+        const montoVentas = ventasLista.length > 0
+            ? Number(ventasLista[0].total_dia || 0)
+            : Number(datosMetricas.totalVentasHoy || 0);
+        const listaBajoStock = (typeof bajoStock !== 'undefined' && Array.isArray(bajoStock))
+            ? bajoStock
+            : (Array.isArray(datosMetricas.bajoStock) ? datosMetricas.bajoStock : []);
+        const estrellaBase = (typeof platoEstrella !== 'undefined' && platoEstrella)
+            ? platoEstrella
+            : (datosMetricas.platoEstrella || { nombre: 'Sin datos', totalVendido: 0 });
+        const estrella = {
+            nombre: estrellaBase.nombre || 'Sin datos',
+            totalVendido: Number(estrellaBase.totalVendido || 0)
+        };
+        const listaVencer = (typeof proximosAVencer !== 'undefined' && Array.isArray(proximosAVencer))
+            ? proximosAVencer
+            : (Array.isArray(datosMetricas.proximosAVencer) ? datosMetricas.proximosAVencer : []);
+        const listaPedidos = (typeof pedidos !== 'undefined' && Array.isArray(pedidos)) ? pedidos : [];
+        const listaProveedores = (typeof proveedoresCompras !== 'undefined' && Array.isArray(proveedoresCompras))
+            ? proveedoresCompras
+            : (Array.isArray(datosMetricas.proveedoresCompras) ? datosMetricas.proveedoresCompras : []);
+        const listaEmpleados = (typeof empleados !== 'undefined' && Array.isArray(empleados))
+            ? empleados
+            : (Array.isArray(datosMetricas.empleados) ? datosMetricas.empleados : []);
+        const inventarioResumen = (typeof resumenInventario !== 'undefined' && resumenInventario)
+            ? resumenInventario
+            : (datosMetricas.resumenInventario || { total_unidades: 0, valor_inventario: 0 });
+        const productosBD = (typeof catalogoProductos !== 'undefined' && Array.isArray(catalogoProductos))
+            ? catalogoProductos
+            : (Array.isArray(datosMetricas.catalogoProductos) ? datosMetricas.catalogoProductos : []);
+        const clientesBD = (typeof listaClientes !== 'undefined' && Array.isArray(listaClientes))
+            ? listaClientes
+            : (Array.isArray(datosMetricas.listaClientes) ? datosMetricas.listaClientes : []);
+
+        function formatearFechaLocal(valorFecha) {
+            if (!valorFecha) return 'Sin fecha';
+            if (typeof valorFecha === 'string' && /^\d{2}\/\d{2}\/\d{4}$/.test(valorFecha.trim())) {
+                return valorFecha.trim();
+            }
+            const str = String(valorFecha).trim();
+            const soloFechaMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (soloFechaMatch) {
+                const [, anio, mes, dia] = soloFechaMatch;
+                return `${Number(dia)}/${Number(mes)}/${anio}`;
+            }
+            const dt = new Date(valorFecha);
+            if (!isNaN(dt.getTime())) {
+                return `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`;
+            }
+            return str;
+        }
+    %>
+
+    <div class="container py-4 min-vh-100">
+        <% if (!esAdminDashboard) { %>
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center my-5">
+                <h3 class="fw-bold mb-2" style="color: #54311b;">🔒 Acceso Restringido</h3>
+                <p class="text-muted mb-4">
+                    Tu perfil actual es de <strong>cliente</strong> y no tiene permisos para ingresar al Panel Administrativo.
+                </p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    <a href="/perfil" class="btn btn-warning fw-bold text-dark rounded-pill px-4">👤 Ir a Mi Perfil</a>
+                    <a href="/menu" class="btn btn-outline-dark fw-bold rounded-pill px-4">🍽️ Ver Menú de Pedidos</a>
+                </div>
+            </div>
+        <% } else { %>
+        
+        <!-- ENCABEZADO DEL DASHBOARD -->
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h2 class="fw-bold m-0" style="color: #54311b;">📊 Panel Administrativo</h2>
+                <p class="text-muted m-0">
+                    Resumen operativo conectado a MySQL · Inventario: <strong><%= Number(inventarioResumen.total_unidades || 0) %> unid.</strong>
+                    ($ <%= Number(inventarioResumen.valor_inventario || 0).toLocaleString('es-CO') %>)
+                </p>
+            </div>
+            <button class="btn btn-warning fw-bold text-dark rounded-pill px-4 shadow-sm" onclick="location.reload();">
+                🔄 Actualizar Datos
+            </button>
+        </div>
+
+        <!-- TARJETAS DE MÉTRICAS (KPIs) -->
+        <div class="row g-3 mb-4">
+            
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-warning">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-bold">VENTAS DEL DÍA</span>
+                            <h3 class="fw-bold m-0 text-dark text-nowrap">$ <%= montoVentas.toLocaleString('es-CO') %></h3>
+                            <% if (ventasLista.length > 0) { %>
+                                <small class="text-muted">Día: <%= formatearFechaLocal(ventasLista[0].fecha_formato || ventasLista[0].fecha_corta || ventasLista[0].dia) %></small>
+                            <% } %>
+                        </div>
+                        <span class="fs-1">💰</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-bold">BAJO STOCK (&lt;10)</span>
+                            <h3 class="fw-bold m-0 text-dark"><%= listaBajoStock.length %></h3>
+                        </div>
+                        <span class="fs-1">🍲</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-success">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-bold">PLATO ESTRELLA</span>
+                            <h6 class="fw-bold m-0 text-dark"><%= estrella.nombre %></h6>
+                            <small class="text-muted"><%= estrella.totalVendido %> vendidos</small>
+                        </div>
+                        <span class="fs-1">⭐</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-danger">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-bold">PRÓXIMOS A VENCER (30D)</span>
+                            <h3 class="fw-bold m-0 text-dark"><%= listaVencer.length %></h3>
+                        </div>
+                        <span class="fs-1">⏳</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- BUSCADOR Y FILTRO RESTRINGIDO DEL PANEL ADMINISTRATIVO -->
+        <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white">
+            <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-5">
+                    <input
+                        type="search"
+                        id="buscadorAdmin"
+                        class="form-control"
+                        placeholder="🔍 Filtrar ventas, clientes, productos, proveedores o empleados..."
+                    >
+                </div>
+                <div class="col-12 col-md-4">
+                    <select id="selectorTablaBD" class="form-select">
+                        <option value="resumen">Vista: Resumen y Listados MySQL</option>
+                        <option value="productos">Tabla MySQL: Productos (<%= productosBD.length %>)</option>
+                        <option value="clientes">Tabla MySQL: Clientes (<%= clientesBD.length %>)</option>
+                        <option value="ventas">Tabla MySQL: Ventas y Alertas</option>
+                        <option value="proveedores">Tabla MySQL: Proveedores y Empleados</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3 d-grid">
+                    <button type="button" id="btnLimpiarFiltroAdmin" class="btn btn-outline-secondary fw-bold">
+                        Limpiar Filtro
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLA DE PEDIDOS RECIENTES Y ANALÍTICA DE INVENTARIO / VENTAS -->
+        <div id="bloqueVentasOperacion" class="row g-4 mb-4">
+            
+            <!-- LISTADO DE PEDIDOS -->
+            <div class="col-12 col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <h5 class="fw-bold mb-3" style="color: #54311b;">📋 Ventas y Comandas Registradas (MySQL)</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th># Venta</th>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Plato / Menú</th>
+                                    <th>Atendió / Estado</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (listaPedidos.length > 0) { %>
+                                    <% listaPedidos.forEach(p => { %>
+                                        <%
+                                            const rawOrden = p.numero_orden || p.orden || p.id_venta || '';
+                                            const ordenFormateada = rawOrden ? (String(rawOrden).startsWith('#') ? String(rawOrden) : `#${rawOrden}`) : '';
+                                            const fechaVentaTexto = formatearFechaLocal(p.fecha_corta || p.fecha_formato || p.fecha);
+                                            const estadoPedido = p.estado || 'Registrada';
+                                            const etiquetaAtencion = p.mesero || p.atencion || estadoPedido;
+                                        %>
+                                        <tr>
+                                            <td class="fw-bold text-nowrap"><%= ordenFormateada %></td>
+                                            <td class="small text-muted text-nowrap"><%= fechaVentaTexto %></td>
+                                            <td><%= p.cliente %></td>
+                                            <td class="small">
+                                                <div><%= p.detalle || p.plato_menu || 'Sin detalle' %></div>
+                                                <% if (p.metodo_pago) { %>
+                                                    <div class="text-muted">Pago: <%= p.metodo_pago %></div>
+                                                <% } %>
+                                            </td>
+                                            <td>
+                                                <span class="badge <%= (estadoPedido === 'En cocina' || estadoPedido === 'En Preparación') ? 'bg-warning text-dark' : (estadoPedido === 'En Camino' ? 'bg-info text-dark' : 'bg-success') %>">
+                                                    <%= etiquetaAtencion %>
+                                                </span>
+                                                <% if ((p.mesero || p.atencion) && p.estado) { %>
+                                                    <div class="small text-muted mt-1"><%= p.estado %></div>
+                                                <% } %>
+                                            </td>
+                                            <td class="fw-bold text-nowrap">$ <%= Number(p.total || 0).toLocaleString('es-CO') %></td>
+                                        </tr>
+                                    <% }) %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">No hay ventas o pedidos registrados en la base de datos.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLATOS MÁS SOLICITADOS Y VENTAS POR DÍA -->
+            <div class="col-12 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <h5 class="fw-bold mb-3" style="color: #54311b;">🔥 Plato Estrella &amp; Ventas por Día</h5>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 border-0">
+                            <span>⭐ <%= estrella.nombre %></span>
+                            <span class="badge rounded-pill px-3 py-2 text-white text-nowrap" style="background-color: #6d4127;"><%= estrella.totalVendido %> ped.</span>
+                        </li>
+                    </ul>
+                    <h6 class="fw-bold mb-2" style="color: #54311b;">📅 Total de Ventas por Día</h6>
+                    <ul class="list-group list-group-flush">
+                        <% if (ventasLista.length > 0) { %>
+                            <% ventasLista.forEach(v => { %>
+                                <%
+                                    const fechaDiaTexto = formatearFechaLocal(v.fecha_formato || v.fecha_corta || v.dia || v.fecha);
+                                    const ordenesDiaTexto = v.detalle_ordenes_dia || v.ordenes_del_dia || '';
+                                %>
+                                <li class="list-group-item d-flex justify-content-between align-items-start px-0 py-2 border-0">
+                                    <div>
+                                        <div><%= fechaDiaTexto %></div>
+                                        <% if (ordenesDiaTexto) { %>
+                                            <small class="text-muted d-block"><%= ordenesDiaTexto %></small>
+                                        <% } %>
+                                    </div>
+                                    <span class="fw-bold text-success text-nowrap">$ <%= Number(v.total_dia || 0).toLocaleString('es-CO') %></span>
+                                </li>
+                            <% }) %>
+                        <% } else { %>
+                            <li class="list-group-item px-0 py-2 border-0 text-muted small">Sin registros de ventas aún.</li>
+                        <% } %>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECCIÓN DE ALERTAS DE INVENTARIO Y PROVEEDORES / PERSONAL DE MYSQL -->
+        <div class="row g-4 mb-4">
+            
+            <!-- ALERTAS DE BAJO STOCK Y VENCIMIENTOS -->
+            <div id="bloqueAlertasInventario" class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <h5 class="fw-bold mb-3" style="color: #54311b;">⚠️ Alertas de Inventario (Bajo Stock y Vencimiento)</h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto / Insumo</th>
+                                    <th>Detalle / Vencimiento</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (listaBajoStock.length > 0) { %>
+                                    <% listaBajoStock.forEach(item => { %>
+                                        <tr>
+                                            <td class="fw-bold"><%= item.nombre %></td>
+                                            <td>Stock actual: <%= Number(item.stock || 0) %></td>
+                                            <td><span class="badge bg-warning text-dark">Stock Bajo (&lt;10)</span></td>
+                                        </tr>
+                                    <% }) %>
+                                <% } %>
+                                <% if (listaVencer.length > 0) { %>
+                                    <% listaVencer.forEach(vence => { %>
+                                        <%
+                                            const fechaVenceTexto = formatearFechaLocal(vence.fecha_vencimiento);
+                                        %>
+                                        <tr>
+                                            <td class="fw-bold"><%= vence.nombre %></td>
+                                            <td>Vence: <%= fechaVenceTexto %></td>
+                                            <td><span class="badge bg-danger">Próx. a Vencer (30d)</span></td>
+                                        </tr>
+                                    <% }) %>
+                                <% } %>
+                                <% if (listaBajoStock.length === 0 && listaVencer.length === 0) { %>
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">Sin alertas críticas de inventario en la base de datos.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROVEEDORES, COMPRAS Y EMPLEADOS REGISTRADOS EN MYSQL -->
+            <div id="bloqueProveedoresEmpleados" class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <h5 class="fw-bold mb-3" style="color: #54311b;">🌾 Proveedores &amp; Compras Registradas (MySQL)</h5>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Proveedor</th>
+                                    <th>Contacto / Dirección</th>
+                                    <th>Total Comprado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (listaProveedores.length > 0) { %>
+                                    <% listaProveedores.forEach(pr => { %>
+                                        <tr>
+                                            <td class="fw-bold"><%= pr.proveedor || pr.nombre %></td>
+                                            <td class="small"><%= pr.telefono || 'Sin teléfono' %> · <%= pr.direccion || 'Sin dirección' %></td>
+                                            <td class="fw-bold text-primary text-nowrap">$ <%= Number(pr.total_comprado || 0).toLocaleString('es-CO') %></td>
+                                        </tr>
+                                    <% }) %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">No hay proveedores registrados en la base de datos.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h6 class="fw-bold mb-2" style="color: #54311b;">👩‍🍳 Personal del Restaurante (Tabla Empleados)</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <% if (listaEmpleados.length > 0) { %>
+                            <% listaEmpleados.forEach(emp => { %>
+                                <span class="badge bg-light text-dark border px-3 py-2">
+                                    <strong><%= emp.nombre %></strong> — <%= emp.cargo %>
+                                </span>
+                            <% }) %>
+                        <% } else { %>
+                            <span class="text-muted small">Sin empleados registrados en la base de datos.</span>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- LISTADOS COMPLETOS DE TABLAS MYSQL (PRODUCTOS Y CLIENTES) -->
+        <div class="row g-4">
+
+            <!-- LISTADO COMPLETO DE PRODUCTOS -->
+            <div id="panelTablaProductos" class="col-12 col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h5 class="fw-bold m-0" style="color: #54311b;">📦 Listado Completo de Productos (MySQL)</h5>
+                        <span class="badge bg-dark"><%= productosBD.length %> registros</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th>Precio Venta</th>
+                                    <th>Stock</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (productosBD.length > 0) { %>
+                                    <% productosBD.forEach(prod => { %>
+                                        <tr>
+                                            <td class="fw-bold">#<%= prod.id_productos %></td>
+                                            <td>
+                                                <div class="fw-bold"><%= prod.nombre %></div>
+                                                <small class="text-muted"><%= prod.proveedor || '' %></small>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark border"><%= prod.categoria %></span></td>
+                                            <td class="fw-bold text-success text-nowrap">$ <%= Number(prod.precio_venta || 0).toLocaleString('es-CO') %></td>
+                                            <td>
+                                                <span class="badge <%= Number(prod.stock) < 10 ? 'bg-warning text-dark' : 'bg-success' %>">
+                                                    <%= Number(prod.stock || 0) %>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Sin productos registrados en la base de datos.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LISTADO COMPLETO DE CLIENTES -->
+            <div id="panelTablaClientes" class="col-12 col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <h5 class="fw-bold m-0" style="color: #54311b;">👥 Clientes Registrados (MySQL)</h5>
+                        <span class="badge bg-dark"><%= clientesBD.length %> registros</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Teléfono / Correo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (clientesBD.length > 0) { %>
+                                    <% clientesBD.forEach(cli => { %>
+                                        <tr>
+                                            <td class="fw-bold">#<%= cli.id_cliente %></td>
+                                            <td class="fw-bold"><%= cli.nombre %></td>
+                                            <td class="small">
+                                                <div><%= cli.telefono || 'Sin teléfono' %></div>
+                                                <div class="text-muted"><%= cli.correo || 'Sin correo' %></div>
+                                            </td>
+                                        </tr>
+                                    <% }) %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">Sin clientes registrados en la base de datos.</td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <% } %>
+
+    </div>
+
+    <%- include('Partials/footer') %>
+
+    <% if (esAdminDashboard) { %>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputBusqueda = document.getElementById('buscadorAdmin');
+            const selectorTabla = document.getElementById('selectorTablaBD');
+            const btnLimpiar = document.getElementById('btnLimpiarFiltroAdmin');
+
+            const bloqueVentas = document.getElementById('bloqueVentasOperacion');
+            const bloqueAlertas = document.getElementById('bloqueAlertasInventario');
+            const bloqueProveedores = document.getElementById('bloqueProveedoresEmpleados');
+            const panelProductos = document.getElementById('panelTablaProductos');
+            const panelClientes = document.getElementById('panelTablaClientes');
+
+            function filtrarFilas() {
+                const termino = (inputBusqueda.value || '').toLowerCase().trim();
+                document.querySelectorAll('table tbody tr').forEach(fila => {
+                    if (fila.cells.length === 1) return;
+                    const coincide = fila.textContent.toLowerCase().includes(termino);
+                    fila.style.display = coincide ? '' : 'none';
+                });
+            }
+
+            function cambiarVistaTabla() {
+                const opcion = selectorTabla.value;
+                bloqueVentas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
+                bloqueAlertas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
+                bloqueProveedores.style.display = (opcion === 'resumen' || opcion === 'proveedores') ? '' : 'none';
+                panelProductos.style.display = (opcion === 'resumen' || opcion === 'productos') ? '' : 'none';
+                panelClientes.style.display = (opcion === 'resumen' || opcion === 'clientes') ? '' : 'none';
+            }
+
+            if (inputBusqueda) inputBusqueda.addEventListener('input', filtrarFilas);
+            if (selectorTabla) selectorTabla.addEventListener('change', cambiarVistaTabla);
+            if (btnLimpiar) {
+                btnLimpiar.addEventListener('click', () => {
+                    inputBusqueda.value = '';
+                    selectorTabla.value = 'resumen';
+                    filtrarFilas();
+                    cambiarVistaTabla();
+                });
+            }
+        });
+    </script>
+    <% } %>
+
+</body>
+</html>

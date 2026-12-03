@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+
+ <head>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        <%= etiqueta %>
+    </title>
+    <%- include('Partials/head') %>
+
+ </head>
+
+
+ <body style="padding-top: 85px;">
+
+    <%- include('Partials/navigation') %>
+
+        <!-- Contenido Principal adaptable -->
+        <header class="container min-vh-100 d-flex flex-column justify-content-center align-items-center py-4">
+
+            <div class="d-flex flex-column justify-content-center align-items-center text-center w-100 px-3" style="max-width: 750px;">    
+               
+               <!-- MENSAJE DE BIENVENIDA CÁLIDO (Tamaño mejorado con fs-5 y fs-md-4 para mayor protagonismo y jerarquía) -->
+               <div class="mb-2 w-100">
+                   <p class="fw-semibold text-center mb-3" style="font-size: 1.45rem; letter-spacing: 0.3px;">
+                   <span class="anim-bienvenida-mesa">¡Bienvenidos a la Mesa de Nuestra Casa!</span>
+                   </p>
+               </div>
+
+               <!-- Logotipo circular ampliado para que el nombre del restaurante sea perfectamente legible -->
+               <img src="img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" class="rounded-circle shadow mb-3" style="width: 170px; height: 170px; object-fit: cover;">
+               
+               <!-- Título principal escalable con color oscuro natural -->
+               <h1 class="display-6 fs-3 fs-md-2 my-2 text-uppercase fw-bold" style="color: #54311b !important;"> Comida Típica de Mamá Luz </h1>
+               <p class="fs-6 mb-4" style="color: #6d4c41 !important;">Comida de Páramo, Tradición y Fogón</p>
+               
+               <!-- Botón adaptable con ancho completo en móviles y ajustado en escritorio -->
+               <a href="/menu" class="btn btn-warning fw-bold w-100 w-sm-75 w-md-50 py-2 rounded-pill shadow mb-4"> Ver el Menú </a>
+
+               <!-- SECCIÓN FLUIDA Y LIMPIA SIN CAJAS RÍGIDAS -->
+               <div class="w-100 py-3 border-top border-bottom border-secondary-subtle">
+                   <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                       <span style="font-size: 1.1rem;">🔥</span>
+                       <h6 class="m-0 fw-bold small text-uppercase" style="color: #54311b; letter-spacing: 0.5px;">Sabores Tradicionales</h6>
+                       <span style="font-size: 1.1rem;">🍲</span>
+                   </div>
+                   
+                   <div class="d-flex flex-wrap justify-content-center gap-2 mt-2">
+                       <span class="badge px-3 py-2 fw-semibold tag-estatica">🌿 Comida Típica</span>
+                       <span class="badge px-3 py-2 fw-semibold tag-estatica">⛰️ Cocina de Páramo</span>
+                       <span class="badge px-3 py-2 fw-semibold tag-estatica">✨ Sabor a Tradición</span>
+                       <span class="badge px-3 py-2 fw-semibold tag-estatica">🪵 Sazón de Fogón</span>
+                   </div>
+               </div>
+            </div>
+
+        </header> 
+
+        <!-- ESTILOS LIMPIOS PARA LAS ETIQUETAS Y EL TEXTO DE BIENVENIDA -->
+        <style>
+            @keyframes entradaMesa {
+                0% {
+                    opacity: 0;
+                    transform: translateY(14px) scale(0.97);
+                }
+                100% {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+
+            @keyframes pulsoMesaSuave {
+                0%, 100% {
+                    transform: translateY(0) scale(1);
+                }
+                50% {
+                    transform: translateY(-6px) scale(1.03);
+                }
+            }
+
+            .anim-bienvenida-mesa {
+                display: inline-block !important;
+                color: #54311b !important;
+                will-change: transform, opacity;
+                animation-name: entradaMesa, pulsoMesaSuave !important;
+                animation-duration: 0.8s, 2.4s !important;
+                animation-timing-function: ease-out, ease-in-out !important;
+                animation-delay: 0s, 0.8s !important;
+                animation-iteration-count: 1, infinite !important;
+                animation-fill-mode: forwards, none !important;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .anim-bienvenida-mesa {
+                    animation: none !important;
+                }
+            }
+
+            .tag-estatica {
+                background-color: #6d4127 !important; /* Tono marrón cálido acorde a la identidad visual */
+                color: #ffffff !important;
+                font-size: 0.85rem !important;
+                border-radius: 50rem !important;
+                padding-top: 7px !important;
+                padding-bottom: 7px !important;
+                cursor: default;
+                box-shadow: 0 2px 4px rgba(109, 65, 39, 0.15);
+                transition: transform 0.2s ease;
+            }
+            .tag-estatica:hover {
+                transform: translateY(-2px);
+            }
+        </style>
+
+        <%- include('Partials/footer') %>
+
+</body>
+
+</html>

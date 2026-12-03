@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+        <%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Registro de Usuario - Comida Típica de Mamá Luz' %>
+    </title>
+
+    <%- include('Partials/head') %>
+    <style>
+        .oculto { display: none !important; }
+        /* Estilos básicos para las secciones de pasos */
+        .paso-seccion { margin-top: 20px; }
+        /* Espaciado superior para separar el logo del encabezado de navegación */
+        .registro-main { padding-top: 2.25rem; margin-top: 1.5rem; margin-bottom: 3rem; }
+        .logo-registro { margin-top: 0.5rem; margin-bottom: 0.75rem; }
+        /* Estilo para los iconos SVG planos 2D */
+        .icono-2d {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            vertical-align: middle;
+        }
+    </style>
+
+</head>
+
+<body>
+    <%- include('Partials/navigation') %>
+
+        <main class="container registro-main d-flex flex-column justify-content-center align-items-center">
+
+            <div class="container mt-3 text-white" style="max-width: 650px; width: 100%;">
+                <div class="text-center mb-3 pt-2">
+                    <img src="/img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" width="90" height="90" class="rounded-circle shadow logo-registro">
+                    <h1 class="h2 fw-bold">Registro de Usuario</h1>
+                    <h2 class="h5 text-light">Gestión para Pedidos y Garantías</h2>
+                </div>
+
+                <!-- Mensaje para la configuración del backend -->
+                <% if (typeof error !== 'undefined' && error) { %>
+                    <div class="alert alert-danger"><%= error %></div>
+                <% } %>
+                <div id="alertaRegistroEstado" class="alert alert-danger d-none text-center" role="alert"></div>
+
+                <!-- FORMULARIO ÚNICO PARA EL DESENGLOBE DE LOS PASOS (sin campos ocultos de rol ni almacenamiento de contraseñas) -->
+                <form action="/registro" method="POST" id="formRegistro" class="bg-dark p-4 rounded shadow-lg text-white" autocomplete="off">
+
+                    <!--======= PASO 1 ======= -->
+                    <div id="paso-1" class="paso-seccion">
+                        <h4>Datos personales y Ubicación de Domicilio</h4>
+                        <p class="text-light small">Ingrese sus datos de identificación y la dirección de entrega frecuente para agilizar sus futuros pedidos.</p>
+
+                        <!-- SUBIR FOTO DE PERFIL DEL USUARIO -->
+                        <div class="p-3 mb-3 rounded border border-secondary d-flex flex-column flex-sm-row align-items-center gap-3" style="background-color: rgba(255, 255, 255, 0.04);">
+                            <img
+                                id="imgPreviaFotoRegistro"
+                                src="/img/logo_mamaluz.png"
+                                alt="Vista previa de foto de perfil"
+                                class="rounded-circle border border-2 border-warning object-fit-cover flex-shrink-0"
+                                style="width: 76px; height: 76px;"
+                            >
+                            <div class="flex-grow-1 text-center text-sm-start">
+                                <label class="form-label small fw-bold mb-1 d-block">Foto de Perfil <span class="text-white-50 fw-normal">(Opcional)</span></label>
+                                <div class="d-flex flex-wrap justify-content-center justify-content-sm-start gap-2">
+                                    <label for="inputFotoRegistro" class="btn btn-sm btn-outline-warning fw-bold mb-0" style="cursor: pointer;">
+                                        📷 Subir foto
+                                    </label>
+                                    <input type="file" id="inputFotoRegistro" accept="image/jpeg,image/png,image/webp" class="d-none">
+                                    <button type="button" id="btnQuitarFotoRegistro" class="btn btn-sm btn-outline-light d-none">
+                                        Quitar foto
+                                    </button>
+                                </div>
+                                <small id="nombreArchivoFotoRegistro" class="text-white-50 d-block mt-1" style="font-size: 0.73rem;">
+                                    Sin foto seleccionada (se usará imagen por defecto).
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Tipo de Documento <span class="text-warning fw-bold">*</span></label>
+                            <select name="tipoDocumento" class="form-control" id="tipoDocumento" required>
+                                <option value="CEDULA">CÉDULA DE CIUDADANÍA</option>
+                                <option value="TI">TARJETA DE IDENTIDAD</option>
+                                <option value="CE">CÉDULA DE EXTRANJERÍA</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Número de Documento (Usuario Único) <span class="text-warning fw-bold">*</span></label>
+                            <input type="text" name="numeroDocumento" class="form-control" id="numeroDocumento"
+                                placeholder="Digite su Cédula sin puntos" maxlength="15" pattern="[A-Za-z0-9]{5,15}" required>
+                        </div>
+
+                        <!-- Campo para trazabilidad de pedidos, reclamos y garantías -->
+                        <div class="mb-3">
+                            <label class="form-label">Teléfono Móvil (Contacto de Verificación y Soporte) <span class="text-warning fw-bold">*</span></label>
+                            <input type="tel" name="telefono" class="form-control" id="telefono"
+                                placeholder="Ej: 3101234567" pattern="[0-9]{10}" maxlength="10" required>
+                            <small class="text-white-50">Requerido para comprobación de identidad y garantías de compra.</small>
+                        </div>
+
+                        <!-- SECCIÓN DE UBICACIÓN PREDETERMINADA DEL CLIENTE (VINCULADA AL PEDIDO Y GPS) -->
+                        <div class="p-3 mb-3 rounded border border-warning" style="background-color: rgba(255, 255, 255, 0.05);">
+                            <h6 class="fw-bold text-warning mb-2">📍 Ubicación Predeterminada para Domicilios</h6>
+
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label small mb-1">Ciudad / Municipio <span class="text-warning fw-bold">*</span></label>
+                                    <select name="ciudad" class="form-select form-select-sm text-dark" id="ciudadRegistro">
+                                        <option value="Popayán, Cauca" selected>Popayán, Cauca</option>
+                                        <option value="Totoró / Valle de Malvazá, Cauca">Totoró / Valle de Malvazá, Cauca</option>
+                                        <option value="Otro municipio del Cauca">Otro municipio del Cauca</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label small mb-1">Barrio / Sector / Vereda <span class="text-warning fw-bold">*</span></label>
+                                    <input type="text" name="barrioVereda" class="form-control form-control-sm" id="barrioVeredaFrecuente"
+                                        placeholder="Ej: Barrio Centro / Vereda Gabriel López" maxlength="80" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-2">
+                                <label class="form-label small mb-1">Dirección Exacta de Entrega <span class="text-warning fw-bold">*</span></label>
+                                <input type="text" name="direccion" class="form-control form-control-sm" id="direccionFrecuente"
+                                    placeholder="Ej: Calle 4 # 5-12 / Carrera 3 Norte" maxlength="150" required>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="form-label small mb-1">Punto de Referencia <span class="text-white-50">(Opcional)</span></label>
+                                <input type="text" name="referencia" class="form-control form-control-sm" id="referenciaFrecuente"
+                                    placeholder="Ej: Frente a la escuela / Casa de portón verde" maxlength="150">
+                            </div>
+
+                            <!-- 📍 UBICACIÓN EN GOOGLE MAPS EDITABLE Y MANUAL -->
+                            <div class="mb-0">
+                                <label for="mapsFrecuente" class="form-label small mb-1 d-block">Ubicación en Google Maps / Enlace GPS <span class="text-white-50">(Opcional)</span></label>
+                                
+                                <div class="input-group input-group-sm mb-1">
+                                    <input type="text" class="form-control text-dark" id="mapsFrecuente" name="mapsFrecuente" 
+                                           placeholder="Pega tu enlace de Google Maps o usa el botón de GPS" maxlength="250">
+                                    <button type="button" class="btn btn-outline-warning fw-bold px-3" id="btnGeolocalizarRegistro" onclick="obtenerUbicacionGPSRegistro()" title="Capturar ubicación actual">
+                                        📍 GPS
+                                    </button>
+                                </div>
+                                
+                                <div id="estadoUbicacionRegistro" class="form-text text-white-50" style="font-size: 0.73rem;">
+                                    💡 Tip: Puedes escribir tus coordenadas, pegar un enlace de Google Maps directamente, o hacer clic en "GPS" para autocompletar.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <button type="reset" class="btn btn-outline-light btn-sm" id="btnLimpiarRegistro">Limpiar Campos</button>
+                            <button type="button" class="btn btn-warning fw-bold text-dark" onclick="siguientePaso(2)">Continuar</button>
+                        </div>
+                    </div>
+
+                    <!--======= PASO 2 ======= -->
+                    <div id="paso-2" class="paso-seccion oculto">
+                        <h4>2. Nombres, Apellidos y Preferencias</h4>
+                        <p class="text-light small">Ingrese sus nombres y apellidos tal como aparecen en su documento de identificación para respaldo legal y reclamos.</p>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Primer Nombre <span class="text-warning fw-bold">*</span></label>
+                                <input type="text" name="primerNombre" class="form-control" id="primerNombre"
+                                    placeholder="Digite su Primer Nombre" maxlength="50" data-req="true">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Segundo Nombre <span class="text-white-50">(Opcional)</span></label>
+                                <input type="text" name="segundoNombre" class="form-control" id="segundoNombre"
+                                    placeholder="Digite su Segundo Nombre" maxlength="50">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Primer Apellido <span class="text-warning fw-bold">*</span></label>
+                                <input type="text" name="primerApellido" class="form-control" id="primerApellido"
+                                    placeholder="Digite su Primer Apellido" maxlength="50" data-req="true">
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Segundo Apellido <span class="text-white-50">(Opcional)</span></label>
+                                <input type="text" name="segundoApellido" class="form-control" id="segundoApellido"
+                                    placeholder="Digite su Segundo Apellido" maxlength="50">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Fecha de Nacimiento <span class="text-warning fw-bold">*</span></label>
+                                <input type="date" name="fechaNacimiento" class="form-control" id="fechaNacimiento" data-req="true">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Modalidad Preferida</label>
+                                <select name="modalidadPreferida" class="form-select" id="modalidadPreferidaRegistro">
+                                    <option value="DOMICILIO" selected>Domicilio</option>
+                                    <option value="MESA">En Mesa</option>
+                                    <option value="LLEVAR">Llevar</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Preferencias Alimentarias o Notas de Fogón <span class="text-white-50">(Opcional)</span></label>
+                            <input type="text" name="preferenciasAlimentarias" class="form-control" id="preferenciasAlimentarias"
+                                placeholder="Ej: Sin cebolla larga, ají aparte, bajo en dulce..." maxlength="150">
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-3">
+                            <button type="button" class="btn btn-secondary" onclick="pasoAnterior(1)">Atrás</button>
+                            <button type="button" class="btn btn-warning fw-bold text-dark" onclick="siguientePaso(3)">Continuar</button>
+                        </div>
+                    </div>
+
+                    <!--======= PASO 3 ======= -->
+                    <div id="paso-3" class="paso-seccion oculto">
+                        <h4>3. Correo electrónico, Credenciales y Seguridad</h4>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Correo Electrónico (Usuario Único) <span class="text-warning fw-bold">*</span></label>
+                            <input type="email" name="correo" class="form-control" id="correo" placeholder="correo@gmail.com" maxlength="120" autocomplete="email" data-req="true">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Confirmar Correo Electrónico <span class="text-warning fw-bold">*</span></label>
+                            <input type="email" name="confirmarCorreo" class="form-control" id="confirmarCorreo" 
+                                placeholder="Por favor confirmar correo electrónico" maxlength="120" autocomplete="off" data-req="true">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Canal de Avisos y Confirmaciones</label>
+                            <select name="canalNotificacion" class="form-select" id="canalNotificacionRegistro">
+                                <option value="AMBOS" selected>WhatsApp y Correo Electrónico</option>
+                                <option value="WHATSAPP">Solo WhatsApp</option>
+                                <option value="CORREO">Solo Correo Electrónico</option>
+                            </select>
+                        </div>
+
+                        <!-- CAMPOS CON OPCIÓN DE MOSTRAR / OCULTAR CONTRASEÑA EN DIBUJO PLANO 2D -->
+                        <div class="mb-3">
+                            <label class="form-label">Crear Contraseña Segura <span class="text-warning fw-bold">*</span></label>
+                            <div class="input-group">
+                                <input type="password" name="contrasena" class="form-control" id="contrasena" 
+                                    placeholder="Mínimo 8 caracteres (Letras, números y símbolos)" maxlength="64" autocomplete="new-password" data-req="true">
+                                <button class="btn btn-outline-light d-flex align-items-center justify-content-center" type="button" onclick="togglePassword('contrasena', this)">
+                                    <!-- Dibujo SVG plano 2D Ojo Abierto -->
+                                    <svg class="icono-2d" viewBox="0 0 24 24">
+                                        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <small class="text-warning">Mínimo 8 caracteres: debe combinar letras, números y símbolos especiales (!@#$%^&*).</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Confirmar Contraseña <span class="text-warning fw-bold">*</span></label>
+                            <div class="input-group">
+                                <input type="password" name="confirmarContrasena" class="form-control" id="confirmarContrasena" 
+                                    placeholder="Confirme su contraseña de acceso" maxlength="64" autocomplete="new-password" data-req="true">
+                                <button class="btn btn-outline-light d-flex align-items-center justify-content-center" type="button" onclick="togglePassword('confirmarContrasena', this)">
+                                    <!-- Dibujo SVG plano 2D Ojo Abierto -->
+                                    <svg class="icono-2d" viewBox="0 0 24 24">
+                                        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- VERIFICACIÓN ANTI-ROBOT (CAPTCHA MATEMÁTICO) -->
+                        <div class="mb-3 p-3 bg-secondary rounded text-white">
+                            <label class="form-label fw-bold">Verificación de Seguridad (Comprobar que no es un robot): <span class="text-warning fw-bold">*</span></label>
+                            <div class="d-flex align-items-center gap-2">
+                                <span id="pregunta-captcha" class="fw-bold fs-5 text-warning"></span>
+                                <input type="number" id="respuestaCaptcha" class="form-control w-25" placeholder="Resultado" data-req="true">
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-3">
+                            <button type="button" class="btn btn-secondary" onclick="pasoAnterior(2)">Atrás</button>
+                            <button type="submit" id="btnFinalizarRegistro" class="btn btn-success fw-bold">Finalizar Registro</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+
+        <!-- Inclusión del pie de página institucional -->
+        <%- include('Partials/footer') %>
+
+        <!-- Script de control para cambiar la vista local y validaciones de seguridad -->
+        <script>
+            // Dibujos de iconos vectoriales 2D en código plano
+            const svgOjoAbierto = `<svg class="icono-2d" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>`;
+            const svgOjoCerrado = `<svg class="icono-2d" viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.44-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.17c0-1.66-1.34-3-3-3l-.17.02z"/></svg>`;
+
+            const CLAVE_PERFIL_SINCRONIZADO = "perfilMamaLuz";
+            const FOTO_REGISTRO_DEFECTO = "/img/logo_mamaluz.png";
+
+            let fotoRegistroDataUrl = "";
+            let enviandoRegistro = false;
+            const inputFotoRegistro = document.getElementById("inputFotoRegistro");
+            const btnQuitarFotoRegistro = document.getElementById("btnQuitarFotoRegistro");
+            const imgPreviaFotoRegistro = document.getElementById("imgPreviaFotoRegistro");
+            const nombreArchivoFotoRegistro = document.getElementById("nombreArchivoFotoRegistro");
+            const btnLimpiarRegistro = document.getElementById("btnLimpiarRegistro");
+            const formRegistro = document.getElementById("formRegistro");
+            const btnFinalizarRegistro = document.getElementById("btnFinalizarRegistro");
+            const alertaRegistroEstado = document.getElementById("alertaRegistroEstado");
+
+            // Confidencialidad: Eliminar posibles listas antiguas de usuarios o contraseñas en localStorage
+            try {
+                ["usuariosRegistradosMamaLuz", "usuarioActivoMamaLuz", "contrasenaMamaLuz", "passwordMamaLuz"].forEach((clave) => {
+                    localStorage.removeItem(clave);
+                    sessionStorage.removeItem(clave);
+                });
+            } catch (e) {
+                // Ignorar restricciones de almacenamiento
+            }
+
+            function mostrarErrorRegistro(texto) {
+                if (!alertaRegistroEstado) return;
+                alertaRegistroEstado.textContent = texto;
+                alertaRegistroEstado.classList.remove("d-none");
+                alertaRegistroEstado.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+
+            function ocultarErrorRegistro() {
+                if (!alertaRegistroEstado) return;
+                alertaRegistroEstado.textContent = "";
+                alertaRegistroEstado.classList.add("d-none");
+            }
+
+            function esDataUrlImagenValida(valor) {
+                return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(String(valor || "").trim());
+            }
+
+            function actualizarPreviaFotoRegistro(src, nombreArchivo) {
+                if (imgPreviaFotoRegistro) {
+                    imgPreviaFotoRegistro.src = esDataUrlImagenValida(src) ? src : FOTO_REGISTRO_DEFECTO;
+                }
+                if (btnQuitarFotoRegistro) {
+                    btnQuitarFotoRegistro.classList.toggle("d-none", !src);
+                }
+                if (nombreArchivoFotoRegistro) {
+                    nombreArchivoFotoRegistro.textContent = src
+                        ? `Foto cargada: ${nombreArchivo || "imagen de perfil"}`
+                        : "Sin foto seleccionada (se usará imagen por defecto).";
+                }
+            }
+
+            inputFotoRegistro?.addEventListener("change", () => {
+                const archivo = inputFotoRegistro.files && inputFotoRegistro.files[0];
+                if (!archivo) return;
+
+                const tiposPermitidos = ["image/jpeg", "image/png", "image/webp"];
+                if (!tiposPermitidos.includes(archivo.type)) {
+                    mostrarErrorRegistro("Formato no permitido. Selecciona una imagen JPG, PNG o WEBP.");
+                    inputFotoRegistro.value = "";
+                    return;
+                }
+
+                if (archivo.size > 2 * 1024 * 1024) {
+                    mostrarErrorRegistro("La imagen de perfil no debe superar los 2 MB.");
+                    inputFotoRegistro.value = "";
+                    return;
+                }
+
+                ocultarErrorRegistro();
+                const lector = new FileReader();
+                lector.onload = (evento) => {
+                    const resultado = typeof evento.target?.result === "string" ? evento.target.result : "";
+                    if (esDataUrlImagenValida(resultado)) {
+                        fotoRegistroDataUrl = resultado;
+                        actualizarPreviaFotoRegistro(resultado, archivo.name);
+                    }
+                };
+                lector.readAsDataURL(archivo);
+            });
+
+            btnQuitarFotoRegistro?.addEventListener("click", () => {
+                fotoRegistroDataUrl = "";
+                if (inputFotoRegistro) inputFotoRegistro.value = "";
+                actualizarPreviaFotoRegistro("", "");
+            });
+
+            btnLimpiarRegistro?.addEventListener("click", () => {
+                enviandoRegistro = false;
+                ocultarErrorRegistro();
+                fotoRegistroDataUrl = "";
+                if (inputFotoRegistro) inputFotoRegistro.value = "";
+                actualizarPreviaFotoRegistro("", "");
+                if (btnFinalizarRegistro) {
+                    btnFinalizarRegistro.disabled = false;
+                    btnFinalizarRegistro.textContent = "Finalizar Registro";
+                }
+            });
+
+            // Sincronizar atributo required según la visibilidad de cada paso
+            function actualizarRequiredPorPaso(pasoActivo) {
+                for (let i = 1; i <= 3; i++) {
+                    const seccion = document.getElementById('paso-' + i);
+                    if (!seccion) continue;
+                    const esActivo = (i === pasoActivo);
+                    seccion.querySelectorAll('[data-req="true"]').forEach(campo => {
+                        campo.required = esActivo;
+                    });
+                }
+            }
+
+            // Generar operación matemática aleatoria para el CAPTCHA Anti-Robot
+            let num1 = Math.floor(Math.random() * 10) + 1;
+            let num2 = Math.floor(Math.random() * 5) + 1;
+            let resultadoCorrecto = num1 + num2;
+            document.getElementById('pregunta-captcha').textContent = `${num1} + ${num2} = `;
+            actualizarRequiredPorPaso(1);
+
+            // FUNCIÓN DE GEOLOCALIZACIÓN HTML5 PARA EL REGISTRO
+            function obtenerUbicacionGPSRegistro() {
+                const estado = document.getElementById('estadoUbicacionRegistro');
+                const btn = document.getElementById('btnGeolocalizarRegistro');
+                const inputMaps = document.getElementById('mapsFrecuente');
+
+                if (!navigator.geolocation) {
+                    estado.innerHTML = '<span class="text-danger bg-white px-1 rounded">Tu navegador no soporta geolocalización.</span>';
+                    return;
+                }
+
+                estado.innerHTML = '<span class="text-warning">Obteniendo coordenadas GPS...</span>';
+                btn.disabled = true;
+
+                navigator.geolocation.getCurrentPosition(
+                    function (posicion) {
+                        const lat = posicion.coords.latitude;
+                        const lng = posicion.coords.longitude;
+                        const enlaceMaps = `https://www.google.com/maps?q=${lat},${lng}`;
+                        
+                        inputMaps.value = enlaceMaps;
+
+                        estado.innerHTML = `<span class="text-success fw-bold bg-white px-2 py-1 rounded d-inline-block mt-1">✓ Coordenadas GPS cargadas con éxito en el campo de texto.</span>`;
+                        btn.disabled = false;
+                        btn.classList.remove('btn-outline-warning');
+                        btn.classList.add('btn-success');
+                        btn.innerHTML = '✓ GPS';
+                    },
+                    function (error) {
+                        btn.disabled = false;
+                        switch (error.code) {
+                            case error.PERMISSION_DENIED:
+                                estado.innerHTML = '<span class="text-danger bg-white px-1 rounded">Permiso denegado para acceder al GPS.</span>';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                estado.innerHTML = '<span class="text-danger bg-white px-1 rounded">La ubicación no está disponible.</span>';
+                                break;
+                            case error.TIMEOUT:
+                                estado.innerHTML = '<span class="text-danger bg-white px-1 rounded">Tiempo de espera agotado.</span>';
+                                break;
+                            default:
+                                estado.innerHTML = '<span class="text-danger bg-white px-1 rounded">Error al obtener ubicación. Ingresa tu enlace manualmente.</span>';
+                        }
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            }
+
+            function siguientePaso(pasoDestino) {
+                ocultarErrorRegistro();
+
+                if (pasoDestino === 2) {
+                    const doc = document.getElementById('numeroDocumento').value.trim();
+                    const tel = document.getElementById('telefono').value.trim();
+                    const dir = document.getElementById('direccionFrecuente').value.trim();
+                    const barrio = document.getElementById('barrioVeredaFrecuente').value.trim();
+
+                    if (!doc || !tel) {
+                        mostrarErrorRegistro('Por favor ingrese el número de documento y teléfono móvil.');
+                        return;
+                    }
+                    if (!/^[0-9]{10}$/.test(tel)) {
+                        mostrarErrorRegistro('El teléfono móvil debe tener exactamente 10 dígitos numéricos.');
+                        return;
+                    }
+                    if (!dir || !barrio) {
+                        mostrarErrorRegistro('Por favor ingrese su dirección exacta y barrio/vereda para la entrega de domicilios.');
+                        return;
+                    }
+                }
+
+                if (pasoDestino === 3) {
+                    const nombre = document.getElementById('primerNombre').value.trim();
+                    const apellido = document.getElementById('primerApellido').value.trim();
+                    const fecha = document.getElementById('fechaNacimiento').value;
+                    if (!nombre || !apellido) {
+                        mostrarErrorRegistro('Por favor complete su primer nombre y primer apellido.');
+                        return;
+                    }
+                    if (!fecha) {
+                        mostrarErrorRegistro('Por favor seleccione su fecha de nacimiento.');
+                        return;
+                    }
+                }
+
+                // Ocultar todos los pasos
+                document.getElementById('paso-1').classList.add('oculto');
+                document.getElementById('paso-2').classList.add('oculto');
+                document.getElementById('paso-3').classList.add('oculto');
+
+                // Mostrar el paso destino
+                document.getElementById('paso-' + pasoDestino).classList.remove('oculto');
+                actualizarRequiredPorPaso(pasoDestino);
+            }
+
+            function pasoAnterior(pasoDestino) {
+                ocultarErrorRegistro();
+                document.getElementById('paso-1').classList.add('oculto');
+                document.getElementById('paso-2').classList.add('oculto');
+                document.getElementById('paso-3').classList.add('oculto');
+
+                document.getElementById('paso-' + pasoDestino).classList.remove('oculto');
+                actualizarRequiredPorPaso(pasoDestino);
+            }
+
+            // Función para alternar visibilidad de contraseña intercambiando los gráficos vectoriales 2D
+            function togglePassword(idCampo, btn) {
+                const input = document.getElementById(idCampo);
+                if (input.type === "password") {
+                    input.type = "text";
+                    btn.innerHTML = svgOjoCerrado;
+                } else {
+                    input.type = "password";
+                    btn.innerHTML = svgOjoAbierto;
+                }
+            }
+
+            // Confidencialidad: Sincroniza únicamente preferencias de entrega no sensibles (nunca credenciales ni roles)
+            function guardarPreferenciasEntregaLocales(datosEntrega) {
+                try {
+                    const perfilSincronizado = {
+                        nombreCompleto: datosEntrega.nombreCompleto || "Cliente",
+                        correo: datosEntrega.correo || "",
+                        telefono: datosEntrega.telefono || "",
+                        ciudad: datosEntrega.ciudad || "Popayán, Cauca",
+                        barrioVereda: datosEntrega.barrioPredeterminado || "",
+                        direccion: datosEntrega.direccionPredeterminada || "",
+                        referencia: datosEntrega.referenciaPredeterminada || "",
+                        fotoArchivo: esDataUrlImagenValida(datosEntrega.fotoArchivo) ? datosEntrega.fotoArchivo : "",
+                        modalidadPreferida: datosEntrega.modalidadPreferida || "DOMICILIO",
+                        notas: datosEntrega.preferenciasAlimentarias || ""
+                    };
+
+                    localStorage.setItem(CLAVE_PERFIL_SINCRONIZADO, JSON.stringify(perfilSincronizado));
+                    if (datosEntrega.correo) {
+                        localStorage.setItem(`perfilMamaLuz_${datosEntrega.correo.toLowerCase()}`, JSON.stringify(perfilSincronizado));
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento local
+                }
+            }
+
+            formRegistro?.addEventListener("submit", function (e) {
+                // Disponibilidad: Prevenir doble envío del formulario de registro
+                if (enviandoRegistro) {
+                    e.preventDefault();
+                    return;
+                }
+
+                ocultarErrorRegistro();
+
+                const correoVal = (document.getElementById("correo")?.value || "").trim().toLowerCase();
+                const confirmarCorreoVal = (document.getElementById("confirmarCorreo")?.value || "").trim().toLowerCase();
+                const passVal = (document.getElementById("contrasena")?.value || "");
+                const confirmarPassVal = (document.getElementById("confirmarContrasena")?.value || "");
+                const captchaIngresado = Number((document.getElementById("respuestaCaptcha")?.value || "").trim());
+
+                const cumplePoliticaPass =
+                    passVal.length >= 8 &&
+                    /[A-Za-zÁÉÍÓÚáéíóúñÑ]/.test(passVal) &&
+                    /\d/.test(passVal) &&
+                    /[!@#$%^&*(),.?":{}|<>_\-+=/\\[\]~`]/.test(passVal);
+
+                if (!correoVal || correoVal !== confirmarCorreoVal) {
+                    e.preventDefault();
+                    siguientePaso(3);
+                    mostrarErrorRegistro("El correo electrónico y su confirmación no coinciden.");
+                    return;
+                }
+
+                if (!cumplePoliticaPass) {
+                    e.preventDefault();
+                    siguientePaso(3);
+                    mostrarErrorRegistro("La contraseña debe tener al menos 8 caracteres e incluir letras, números y símbolos especiales.");
+                    return;
+                }
+
+                if (passVal !== confirmarPassVal) {
+                    e.preventDefault();
+                    siguientePaso(3);
+                    mostrarErrorRegistro("La contraseña y su confirmación no coinciden.");
+                    return;
+                }
+
+                if (captchaIngresado !== resultadoCorrecto) {
+                    e.preventDefault();
+                    siguientePaso(3);
+                    mostrarErrorRegistro("La respuesta de verificación anti-robot es incorrecta.");
+                    return;
+                }
+
+                const primerNombre = (document.getElementById("primerNombre")?.value || "").trim().slice(0, 50);
+                const segundoNombre = (document.getElementById("segundoNombre")?.value || "").trim().slice(0, 50);
+                const primerApellido = (document.getElementById("primerApellido")?.value || "").trim().slice(0, 50);
+                const segundoApellido = (document.getElementById("segundoApellido")?.value || "").trim().slice(0, 50);
+                const nombreCompleto = [primerNombre, segundoNombre, primerApellido, segundoApellido]
+                    .filter(Boolean)
+                    .join(" ") || correoVal;
+
+                const ciudad = (document.getElementById("ciudadRegistro")?.value || "Popayán, Cauca").trim().slice(0, 80);
+                const barrio = (document.getElementById("barrioVeredaFrecuente")?.value || "").trim().slice(0, 80);
+                const direccion = (document.getElementById("direccionFrecuente")?.value || "").trim().slice(0, 150);
+                const referencia = (document.getElementById("referenciaFrecuente")?.value || "").trim().slice(0, 150);
+
+                // Confidencialidad: Ocultar contraseñas antes de despachar el formulario
+                ["contrasena", "confirmarContrasena"].forEach((idPass) => {
+                    const elPass = document.getElementById(idPass);
+                    if (elPass && elPass.type !== "password") {
+                        elPass.type = "password";
+                    }
+                });
+
+                guardarPreferenciasEntregaLocales({
+                    correo: correoVal,
+                    telefono: (document.getElementById("telefono")?.value || "").trim().slice(0, 10),
+                    ciudad,
+                    barrioPredeterminado: barrio,
+                    direccionPredeterminada: direccion,
+                    referenciaPredeterminada: referencia,
+                    modalidadPreferida: (document.getElementById("modalidadPreferidaRegistro")?.value || "DOMICILIO").trim(),
+                    preferenciasAlimentarias: (document.getElementById("preferenciasAlimentarias")?.value || "").trim().slice(0, 150),
+                    nombreCompleto,
+                    fotoArchivo: fotoRegistroDataUrl
+                });
+
+                enviandoRegistro = true;
+                if (btnFinalizarRegistro) {
+                    btnFinalizarRegistro.disabled = true;
+                    btnFinalizarRegistro.textContent = "Registrando...";
+                }
+            });
+        </script>
+</body>
+
+</html>

@@ -1,0 +1,157 @@
+<!--bg- dark para agregarle fondo oscuro y navbar-dark para invertir colores-->
+<nav class="navbar navbar-expand-xxl bg-dark navbar-dark shadow" style="position: fixed; top: 0; width: 100%; z-index: 1030;">
+
+  <!--modifico las margenes de la pagina-->
+  <div class="container-fluid px-3 d-flex align-items-center">
+    <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="/">
+      <img src="/img/logo_mamaluz.png" alt="Logo Mamá Luz" width="35" height="35" class="rounded-circle">
+      <span class="text-truncate" style="max-width: 150px;">Mamá Luz</span>
+    </a>
+
+    <!-- 🔍 BARRA DE BÚSQUEDA PERFECTAMENTE CENTRADA Y ALINEADA -->
+    <div class="d-none d-lg-flex flex-grow-1 justify-content-center align-items-center px-3">
+      <form action="/menu" method="GET" class="d-flex w-100 justify-content-center align-items-center m-0" style="max-width: 320px;" role="search">
+        <div class="input-group input-group-sm w-100 align-items-center m-0">
+          <input type="text" name="buscar" class="form-control bg-dark text-white border-secondary rounded-start-pill px-3 py-1" placeholder="Buscar platos o postres..." aria-label="Buscar" style="font-size: 0.85rem;">
+          <button class="btn btn-outline-warning rounded-end-pill px-3" type="submit" style="font-size: 0.8rem;">🔍</button>
+        </div>
+      </form>
+    </div>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown" aria-controls="navbarNavDropdown" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNavDropdown">
+
+      <%
+        const usrNav = (typeof usuario !== 'undefined' && usuario && (usuario.usuario || usuario.correo || usuario.nombre || usuario.id_cliente)) ? usuario : null;
+        const rolNav = String(usrNav?.rol || usrNav?.tipo || usrNav?.role || usrNav?.perfil || usrNav?.cargo || '').toLowerCase().trim();
+        const nombreNav = String(usrNav?.nombre || usrNav?.primerNombre || '').toLowerCase().trim();
+        const correoNav = String(usrNav?.correo || usrNav?.email || '').toLowerCase().trim();
+        const flagAdminNav = usrNav?.es_admin === true || usrNav?.esAdmin === true || usrNav?.isAdmin === true;
+        const esAdminNav = Boolean(usrNav) && (
+          flagAdminNav ||
+          ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolNav) ||
+          nombreNav === 'admin' ||
+          correoNav.startsWith('admin@')
+        );
+        const nombrePrimerNav = usrNav?.primerNombre || (usrNav?.nombreCompleto ? String(usrNav.nombreCompleto).trim().split(/\s+/)[0] : '');
+        const etiquetaUsuarioNav = esAdminNav ? 'Mi cuenta de administrador' : (nombrePrimerNav ? `Hola, ${nombrePrimerNav}` : 'Mi Cuenta');
+        const totalItemsCarritoNav = (typeof carrito !== 'undefined' && Array.isArray(carrito))
+          ? carrito.reduce((sum, it) => sum + (Number(it.cantidad) || 0), 0)
+          : 0;
+      %>
+
+      <!--!ms-auto para colocar las letras a la derecha-->
+      <ul class="navbar-nav ms-auto text-center text-xxl-start align-items-center mb-0">
+        
+        <!-- BARRA DE BÚSQUEDA PARA MÓVILES (Visible dentro del menú desplegable en pantallas pequeñas) -->
+        <li class="nav-item w-100 d-lg-none my-2">
+          <form action="/menu" method="GET" class="d-flex px-2 m-0" role="search">
+            <input type="text" name="buscar" class="form-control form-control-sm bg-dark text-white border-secondary me-1" placeholder="Buscar platos o bebidas..." aria-label="Buscar">
+            <button class="btn btn-sm btn-outline-warning" type="submit">🔍</button>
+          </form>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'inicio') ? 'active' : '' %>" aria-current="page" href="/">Inicio</a>
+        </li>
+
+        <!-- 👤 MENÚ DINÁMICO SEGÚN ESTADO DE SESIÓN -->
+        <% if (usrNav) { %>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle text-warning fw-bold d-flex align-items-center gap-2" href="#" id="navbarDropdownCliente" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span>👤 <%= etiquetaUsuarioNav %></span>
+              <% if (typeof usrNav.notificacionesNoLeidas !== 'undefined' && usrNav.notificacionesNoLeidas > 0) { %>
+                <span class="badge rounded-pill bg-danger" style="font-size: 0.7rem;">
+                  <%= usrNav.notificacionesNoLeidas %>
+                </span>
+              <% } %>
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end text-center text-xxl-start shadow-lg border-0" aria-labelledby="navbarDropdownCliente" style="background-color: #ffffff;">
+              <li>
+                <a class="dropdown-item fw-bold text-dark d-flex align-items-center justify-content-between" href="/notificaciones">
+                  <span>🔔 Notificaciones</span>
+                  <% if (typeof usrNav.notificacionesNoLeidas !== 'undefined' && usrNav.notificacionesNoLeidas > 0) { %>
+                    <span class="badge bg-danger rounded-pill"><%= usrNav.notificacionesNoLeidas %></span>
+                  <% } %>
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item fw-bold text-dark" href="/perfil">👤 Mi Perfil</a></li>
+              <li><a class="dropdown-item fw-bold text-dark" href="/favoritos">⭐ Mis Platos Favoritos</a></li>
+              <li><a class="dropdown-item fw-bold text-dark" href="/promociones">🎁 Promociones Exclusivas</a></li>
+              <li><a class="dropdown-item fw-bold text-dark" href="/busquedas-guardadas">🔍 Búsquedas Guardadas</a></li>
+              <li><a class="dropdown-item fw-bold text-dark" href="/configuracion">⚙️ Configuraciones</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item fw-bold text-danger" href="/cerrar-sesion">🚪 Cerrar Sesión</a></li>
+            </ul>
+          </li>
+        <% } else { %>
+          <li class="nav-item">
+            <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'login') ? 'active' : '' %>" href="/login">Inicio de Sesión</a>
+          </li>
+        <% } %>
+
+        <li class="nav-item">
+          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'menu') ? 'active' : '' %>" href="/menu">Menú de Pedidos</a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link d-flex align-items-center gap-1" href="/carrito">
+            <span>🛒 Carrito</span>
+            <% if (totalItemsCarritoNav > 0) { %>
+              <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.7rem;"><%= totalItemsCarritoNav %></span>
+            <% } %>
+          </a>
+        </li>
+
+        <!-- 🌱 MENÚ DESPLEGABLE DISCRETO: PROYECCIÓN AGROTURÍSTICA Y HOSPEDAJE -->
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle text-secondary <%= (typeof pagina !== 'undefined' && (pagina === 'experiencias' || pagina === 'agroturismo' || pagina === 'ganaderia')) ? 'active' : '' %>" href="#" id="navbarDropdownProyeccion" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.9rem;">
+            🌱 Proyección & Futuro
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end text-center text-xxl-start shadow-lg border-0" aria-labelledby="navbarDropdownProyeccion">
+            <li><h6 class="dropdown-header text-uppercase text-muted" style="font-size: 0.75rem;">Servicios a Futuro</h6></li>
+            <li><a class="dropdown-item fw-bold text-dark" href="/experiencias">🏡 Cabañas de Páramo (Hospedaje)</a></li>
+            <li><a class="dropdown-item fw-bold text-dark" href="/agroturismo">🌾 Recorridos & Cosecha (Zona Campesina)</a></li>
+            <li><a class="dropdown-item fw-bold text-dark" href="/ganaderia">🐄 Vivencia Ganadera</a></li>
+          </ul>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'sobre_nosotros') ? 'active' : '' %>" href="/sobre_nosotros">Sobre Nosotros</a>
+        </li>   
+          
+        <li class="nav-item">
+          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'contactos') ? 'active' : '' %>" href="/contactos">Escríbenos</a>
+        </li>
+
+        <% if (!usrNav || esAdminNav) { %>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              Opciones del Sistema
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end text-center text-xxl-start">
+              <% if (esAdminNav) { %>
+                <!-- 📊 Acceso directo al Dashboard Administrativo -->
+                <li><a class="dropdown-item fw-bold text-primary" href="/dashboard">📊 Panel Administrativo</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item btn btn-success text-dark my-1 fw-bold" href="/cerrar-sesion">Salir</a></li>
+              <% } else { %>
+                <li><a class="dropdown-item" href="/registro">Registro</a></li>
+                <li><a class="dropdown-item btn btn-success text-dark my-1 fw-bold" href="/">Salir</a></li>
+              <% } %>
+            </ul>
+          </li>
+        <% } %>
+
+      </ul>
+
+    </div>
+  </div>
+</nav>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>

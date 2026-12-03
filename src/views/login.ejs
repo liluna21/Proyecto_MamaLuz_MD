@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+  
+  <head>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Iniciar Sesión - Comida Típica de Mamá Luz' %></title>
+
+    <!-- Enlace entre el head y navigation -->
+    <%- include('Partials/head') %>
+
+  </head>
+
+
+  <body class="login" style="padding-top: 85px;">
+
+    <!-- Barra de navegación -->
+    <%- include('Partials/navigation') %>
+
+    <!-- Contenedor principal unificado que centra todo vertical y horizontalmente de forma adaptable -->
+    <main class="container-fluid min-vh-100 d-flex flex-column justify-content-center align-items-center px-3 py-4">
+      
+      <!-- Tarjeta de login unificada con ancho fluido y adaptada para dispositivos móviles -->
+      <div class="login-card p-4 bg-dark rounded shadow-lg w-100" style="max-width: 400px;">
+
+        <!-- Logo e identificación del restaurante -->
+        <div class="text-center mb-3">
+          <img src="/img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" class="rounded-circle shadow" width="90" height="90">
+        </div>
+
+        <!-- Título de la vista -->
+        <section class="text-center mb-4">
+          <h1 class="h3 text-white fw-bold">Iniciar Sesión</h1>
+          <p class="text-light small m-0">Comida Típica de Mamá Luz</p>
+        </section>
+
+        <!-- El formulario principal (sin campos ocultos de rol ni almacenamiento de contraseñas) -->
+        <form id="formLogin" action="/login" method="POST" autocomplete="off">
+
+          <div id="alertaErrorLogin" class="alert alert-danger text-center mb-3 <%= (typeof mensaje !== 'undefined' && mensaje) ? '' : 'd-none' %>" role="alert">
+            <%= (typeof mensaje !== 'undefined' && mensaje) ? mensaje : '' %>
+          </div>
+
+          <div class="mb-3">
+            <input type="text" id="inputUsuarioLogin" class="form-control" name="usuario" maxlength="120" placeholder="Usuario o Correo" required autocomplete="username">
+          </div>
+
+          <div class="mb-3">
+            <div class="input-group">
+              <input type="password" id="inputContrasenaLogin" class="form-control" name="contrasena" maxlength="120" placeholder="Contraseña" required autocomplete="current-password">
+              <button class="btn btn-outline-light" type="button" id="btnToggleClaveLogin" aria-label="Mostrar u ocultar contraseña">
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <!-- Botones de acción principales (adaptables al tacto en celular) -->
+          <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 mb-3">
+            <button type="submit" id="btnIngresarLogin" class="btn btn-warning fw-bold w-100 w-sm-50 rounded-pill">Ingresar</button>
+            <button type="reset" id="btnLimpiarLogin" class="btn btn-outline-light w-100 w-sm-50 rounded-pill">Limpiar</button>
+          </div>
+
+          <!-- Opción secundaria para crear usuario -->
+          <div class="mb-3">
+            <a href="/registro" class="btn btn-outline-warning w-100 rounded-pill">Crear Usuario</a>
+          </div>
+
+        </form>
+
+        <!-- Enlaces de recuperación -->
+        <div class="links text-center mt-3 d-flex flex-column gap-1">
+          <a href="/recuperar-password" class="text-warning text-decoration-none small">Restablecer Contraseña</a>
+          <a href="/recordar-usuario" class="text-light text-decoration-none small">Recordar Usuario</a>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- Inclusión del pie de página institucional -->
+    <%- include('Partials/footer') %>
+
+    <script>
+      (function () {
+        const formLogin = document.getElementById("formLogin");
+        const alertaError = document.getElementById("alertaErrorLogin");
+        const inputUsuario = document.getElementById("inputUsuarioLogin");
+        const inputContrasena = document.getElementById("inputContrasenaLogin");
+        const btnToggleClave = document.getElementById("btnToggleClaveLogin");
+        const btnIngresar = document.getElementById("btnIngresarLogin");
+        const btnLimpiar = document.getElementById("btnLimpiarLogin");
+
+        let enviandoLogin = false;
+
+        // Confidencialidad: Eliminar cualquier residuo de credenciales o sesiones previas en almacenamiento local
+        try {
+          ["contrasenaMamaLuz", "claveMamaLuz", "passwordMamaLuz", "usuarioMamaLuz"].forEach((clave) => {
+            localStorage.removeItem(clave);
+            sessionStorage.removeItem(clave);
+          });
+        } catch (err) {
+          // Ignorar restricciones de almacenamiento
+        }
+
+        function mostrarErrorLogin(texto) {
+          if (!alertaError) return;
+          alertaError.textContent = texto;
+          alertaError.classList.remove("d-none");
+        }
+
+        btnToggleClave?.addEventListener("click", () => {
+          if (!inputContrasena) return;
+          const esPassword = inputContrasena.type === "password";
+          inputContrasena.type = esPassword ? "text" : "password";
+          btnToggleClave.textContent = esPassword ? "🙈" : "👁️";
+        });
+
+        btnLimpiar?.addEventListener("click", () => {
+          enviandoLogin = false;
+          if (alertaError) {
+            alertaError.textContent = "";
+            alertaError.classList.add("d-none");
+          }
+          if (inputContrasena) {
+            inputContrasena.type = "password";
+          }
+          if (btnToggleClave) {
+            btnToggleClave.textContent = "👁️";
+          }
+          if (btnIngresar) {
+            btnIngresar.disabled = false;
+            btnIngresar.textContent = "Ingresar";
+          }
+          inputUsuario?.focus();
+        });
+
+        formLogin?.addEventListener("submit", (e) => {
+          // Disponibilidad: Evitar envíos duplicados al hacer doble clic
+          if (enviandoLogin) {
+            e.preventDefault();
+            return;
+          }
+
+          const usuarioVal = (inputUsuario?.value || "").trim().slice(0, 120);
+          const claveVal = (inputContrasena?.value || "").trim();
+
+          if (!usuarioVal || !claveVal) {
+            e.preventDefault();
+            mostrarErrorLogin("Por favor ingresa tu usuario o correo y tu contraseña.");
+            (!usuarioVal ? inputUsuario : inputContrasena)?.focus();
+            return;
+          }
+
+          // Confidencialidad: Ocultar contraseña antes de enviar si el usuario la dejó visible
+          if (inputContrasena && inputContrasena.type !== "password") {
+            inputContrasena.type = "password";
+            if (btnToggleClave) btnToggleClave.textContent = "👁️";
+          }
+
+          if (inputUsuario) {
+            inputUsuario.value = usuarioVal;
+          }
+
+          enviandoLogin = true;
+          if (btnIngresar) {
+            btnIngresar.disabled = true;
+            btnIngresar.textContent = "Ingresando...";
+          }
+        });
+      })();
+    </script>
+
+  </body>
+
+</html>

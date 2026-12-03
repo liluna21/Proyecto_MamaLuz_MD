@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Promociones Exclusivas - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+    <% const perfilUsuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+    <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
+    <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
+    <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
+    <% const listaPromociones = (typeof promociones !== 'undefined' && Array.isArray(promociones)) ? promociones : []; %>
+
+    <main class="container my-5">
+        <h2 class="text-dark fw-bold mb-1 text-center">🎁 Promociones Exclusivas</h2>
+        <% if (nombreCliente) { %>
+            <p class="text-muted text-center small mb-4">Beneficios disponibles para <strong><%= nombreCliente %></strong></p>
+        <% } else { %>
+            <p class="text-muted text-center small mb-4">Comida Típica de Mamá Luz</p>
+        <% } %>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div id="avisoCuponSeleccionado" class="alert alert-warning d-none justify-content-between align-items-center flex-wrap gap-2 mb-4" role="alert">
+                    <div>
+                        <span>Cupón seleccionado: <strong id="codigoCuponActivo"></strong></span>
+                        <small id="detalleCuponActivo" class="d-block text-muted"></small>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a id="enlaceIrCarritoActivo" href="/carrito" class="btn btn-sm btn-warning rounded-pill fw-semibold">Aplicar en Carrito</a>
+                        <a id="enlaceCanjearActivo" href="/menu" class="btn btn-sm btn-dark rounded-pill fw-semibold">Canjear en Menú</a>
+                        <button type="button" id="btnQuitarCuponActivo" class="btn btn-sm btn-outline-dark rounded-pill">Quitar</button>
+                    </div>
+                </div>
+
+                <div id="listaPromocionesRender" class="list-group shadow">
+                    <% if (listaPromociones.length > 0) { %>
+                        <% listaPromociones.forEach(promo => { %>
+                            <div
+                                class="list-group-item p-4 mb-3 border rounded bg-white"
+                                data-titulo="<%= promo.titulo %>"
+                                data-descripcion="<%= promo.descripcion %>"
+                                data-codigo="<%= promo.codigo %>"
+                                data-tipo="<%= promo.tipo || 'PORCENTAJE' %>"
+                                data-valor="<%= Number(promo.valor || 0) %>"
+                                data-minimo="<%= Number(promo.minimo || 0) %>"
+                            >
+                                <h4 class="fw-bold text-warning"><%= promo.titulo %></h4>
+                                <p class="text-muted mb-2"><%= promo.descripcion %></p>
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+                                    <span class="badge bg-dark fs-6">Código de Cupón: <strong><%= promo.codigo %></strong></span>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill btn-copiar-cupon" data-codigo="<%= promo.codigo %>">
+                                            Copiar Código
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-warning rounded-pill fw-bold btn-usar-cupon" data-codigo="<%= promo.codigo %>">
+                                            Usar Cupón
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+
+                <p id="mensajeSinPromociones" class="text-center text-muted <%= listaPromociones.length > 0 ? 'd-none' : '' %>">
+                    No hay promociones activas en este momento.
+                </p>
+
+                <div class="text-center mt-4 d-flex flex-wrap justify-content-center gap-2">
+                    <a id="btnIrCanjearMenu" href="/menu" class="btn btn-warning fw-bold rounded-pill px-4">Ir a Canjear al Menú</a>
+                    <a id="btnIrCarritoPromos" href="/carrito" class="btn btn-outline-dark rounded-pill px-4">Ver Mi Carrito</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script id="datosSesionPromociones" type="application/json">
+        <%- JSON.stringify({
+            idCliente: idClienteSesion,
+            correoSesion: correoSesion
+        }) %>
+    </script>
+
+    <script>
+        (function () {
+            const CLAVE_PROMOS = "promocionesMamaLuz";
+            const CLAVE_BASE_CUPON = "cuponCanjeadoMamaLuz";
+            const CLAVE_CUPON_DETALLE = "cuponDetalleMamaLuz";
+
+            let sesionActual = { idCliente: "", correoSesion: "" };
+            try {
+                const rawSesion = document.getElementById("datosSesionPromociones")?.textContent;
+                if (rawSesion) {
+                    sesionActual = Object.assign(sesionActual, JSON.parse(rawSesion));
+                }
+            } catch (e) {
+                // Usar valores por defecto si falla el parseo
+            }
+
+            function obtenerClaveCuponSesion() {
+                if (sesionActual.idCliente) return `${CLAVE_BASE_CUPON}_id_${sesionActual.idCliente}`;
+                if (sesionActual.correoSesion) return `${CLAVE_BASE_CUPON}_${sesionActual.correoSesion}`;
+                return CLAVE_BASE_CUPON;
+            }
+
+            const CLAVE_CUPON_USUARIO = obtenerClaveCuponSesion();
+
+            const PROMOS_INICIALES = [
+                {
+                    titulo: "¡15% de Descuento en Caldos Paramunos!",
+                    descripcion: "Válido todos los fines de semana en pedidos superiores a $30.000.",
+                    codigo: "PARAMO15",
+                    tipo: "PORCENTAJE",
+                    valor: 15,
+                    minimo: 30000
+                },
+                {
+                    titulo: "Combo Familiar con Envío Gratis",
+                    descripcion: "Pide el Combo Familiar del Fogón y el domicilio en Popayán es totalmente gratis.",
+                    codigo: "FOGONGRATIS",
+                    tipo: "ENVIO_GRATIS",
+                    valor: 0,
+                    minimo: 0
+                }
+            ];
+
+            const listaEl = document.getElementById("listaPromocionesRender");
+            const mensajeVacio = document.getElementById("mensajeSinPromociones");
+            const avisoCupon = document.getElementById("avisoCuponSeleccionado");
+            const codigoActivoEl = document.getElementById("codigoCuponActivo");
+            const detalleActivoEl = document.getElementById("detalleCuponActivo");
+            const enlaceIrCarritoActivo = document.getElementById("enlaceIrCarritoActivo");
+            const enlaceCanjearActivo = document.getElementById("enlaceCanjearActivo");
+            const btnQuitarCupon = document.getElementById("btnQuitarCuponActivo");
+            const btnIrCanjearMenu = document.getElementById("btnIrCanjearMenu");
+            const btnIrCarritoPromos = document.getElementById("btnIrCarritoPromos");
+
+            function obtenerCuponActivo() {
+                try {
+                    const porUsuario = (localStorage.getItem(CLAVE_CUPON_USUARIO) || "").trim();
+                    if (porUsuario) return porUsuario;
+                    return (localStorage.getItem(CLAVE_BASE_CUPON) || "").trim();
+                } catch (e) {
+                    return "";
+                }
+            }
+
+            function establecerCuponActivo(promoObjOrCodigo) {
+                const esObjeto = promoObjOrCodigo && typeof promoObjOrCodigo === "object";
+                const limpio = (esObjeto ? promoObjOrCodigo.codigo : promoObjOrCodigo || "").trim().toUpperCase();
+                const promoCompleta = esObjeto
+                    ? promoObjOrCodigo
+                    : obtenerPromociones().find((p) => p.codigo.toUpperCase() === limpio) || null;
+
+                try {
+                    if (limpio) {
+                        localStorage.setItem(CLAVE_CUPON_USUARIO, limpio);
+                        localStorage.setItem(CLAVE_BASE_CUPON, limpio);
+                        if (promoCompleta) {
+                            localStorage.setItem(CLAVE_CUPON_DETALLE, JSON.stringify({
+                                id_cliente: sesionActual.idCliente || null,
+                                codigo: promoCompleta.codigo,
+                                titulo: promoCompleta.titulo,
+                                tipo: promoCompleta.tipo || "PORCENTAJE",
+                                valor: Number(promoCompleta.valor || 0),
+                                minimo: Number(promoCompleta.minimo || 0)
+                            }));
+                        }
+                    } else {
+                        localStorage.removeItem(CLAVE_CUPON_USUARIO);
+                        localStorage.removeItem(CLAVE_BASE_CUPON);
+                        localStorage.removeItem(CLAVE_CUPON_DETALLE);
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+
+                actualizarBannerCupon(limpio, promoCompleta);
+            }
+
+            function actualizarBannerCupon(codigo, promoCompleta) {
+                const activo = (codigo || "").trim().toUpperCase();
+                const infoPromo = promoCompleta || obtenerPromociones().find((p) => p.codigo.toUpperCase() === activo) || null;
+
+                if (activo) {
+                    if (codigoActivoEl) codigoActivoEl.textContent = activo;
+                    if (detalleActivoEl) {
+                        detalleActivoEl.textContent = infoPromo ? `${infoPromo.titulo} — ${infoPromo.descripcion}` : "";
+                    }
+                    const destinoMenu = `/menu?cupon=${encodeURIComponent(activo)}`;
+                    const destinoCarrito = `/carrito?cupon=${encodeURIComponent(activo)}`;
+                    if (enlaceCanjearActivo) enlaceCanjearActivo.href = destinoMenu;
+                    if (btnIrCanjearMenu) btnIrCanjearMenu.href = destinoMenu;
+                    if (enlaceIrCarritoActivo) enlaceIrCarritoActivo.href = destinoCarrito;
+                    if (btnIrCarritoPromos) btnIrCarritoPromos.href = destinoCarrito;
+
+                    avisoCupon?.classList.remove("d-none");
+                    avisoCupon?.classList.add("d-flex");
+                } else {
+                    if (detalleActivoEl) detalleActivoEl.textContent = "";
+                    if (enlaceCanjearActivo) enlaceCanjearActivo.href = "/menu";
+                    if (btnIrCanjearMenu) btnIrCanjearMenu.href = "/menu";
+                    if (enlaceIrCarritoActivo) enlaceIrCarritoActivo.href = "/carrito";
+                    if (btnIrCarritoPromos) btnIrCarritoPromos.href = "/carrito";
+
+                    avisoCupon?.classList.add("d-none");
+                    avisoCupon?.classList.remove("d-flex");
+                }
+            }
+
+            function obtenerPromociones() {
+                const desdeServidor = Array.from(listaEl?.querySelectorAll("[data-codigo]") || []).map((el) => ({
+                    titulo: el.getAttribute("data-titulo") || "",
+                    descripcion: el.getAttribute("data-descripcion") || "",
+                    codigo: el.getAttribute("data-codigo") || "",
+                    tipo: el.getAttribute("data-tipo") || "PORCENTAJE",
+                    valor: Number(el.getAttribute("data-valor") || 0),
+                    minimo: Number(el.getAttribute("data-minimo") || 0)
+                })).filter((p) => p.titulo && p.codigo);
+
+                if (desdeServidor.length > 0) {
+                    try {
+                        localStorage.setItem(CLAVE_PROMOS, JSON.stringify(desdeServidor));
+                    } catch (e) {
+                        // Ignorar errores de almacenamiento
+                    }
+                    return desdeServidor;
+                }
+
+                try {
+                    const crudo = localStorage.getItem(CLAVE_PROMOS);
+                    if (crudo) {
+                        const parseado = JSON.parse(crudo);
+                        if (Array.isArray(parseado) && parseado.length > 0) {
+                            return parseado;
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+
+                return PROMOS_INICIALES.slice();
+            }
+
+            function copiarTexto(texto, boton) {
+                const alCopiar = () => {
+                    if (!boton) return;
+                    const textoOriginal = boton.textContent;
+                    boton.textContent = "¡Copiado!";
+                    setTimeout(() => {
+                        boton.textContent = textoOriginal;
+                    }, 1500);
+                };
+
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    navigator.clipboard.writeText(texto).then(alCopiar).catch(() => {
+                        alCopiar();
+                    });
+                } else {
+                    alCopiar();
+                }
+            }
+
+            function renderizarPromociones(promos) {
+                if (!listaEl) return;
+                listaEl.innerHTML = "";
+
+                if (!Array.isArray(promos) || promos.length === 0) {
+                    mensajeVacio?.classList.remove("d-none");
+                    return;
+                }
+
+                mensajeVacio?.classList.add("d-none");
+
+                promos.forEach((promo) => {
+                    const item = document.createElement("div");
+                    item.className = "list-group-item p-4 mb-3 border rounded bg-white";
+
+                    const h4 = document.createElement("h4");
+                    h4.className = "fw-bold text-warning";
+                    h4.textContent = promo.titulo;
+
+                    const p = document.createElement("p");
+                    p.className = "text-muted mb-2";
+                    p.textContent = promo.descripcion;
+
+                    const pie = document.createElement("div");
+                    pie.className = "d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3";
+
+                    const badge = document.createElement("span");
+                    badge.className = "badge bg-dark fs-6";
+                    badge.innerHTML = "Código de Cupón: ";
+                    const strong = document.createElement("strong");
+                    strong.textContent = promo.codigo;
+                    badge.appendChild(strong);
+
+                    const acciones = document.createElement("div");
+                    acciones.className = "d-flex flex-wrap gap-2";
+
+                    const btnCopiar = document.createElement("button");
+                    btnCopiar.type = "button";
+                    btnCopiar.className = "btn btn-sm btn-outline-dark rounded-pill btn-copiar-cupon";
+                    btnCopiar.textContent = "Copiar Código";
+                    btnCopiar.addEventListener("click", () => copiarTexto(promo.codigo, btnCopiar));
+
+                    const btnUsar = document.createElement("button");
+                    btnUsar.type = "button";
+                    btnUsar.className = "btn btn-sm btn-warning rounded-pill fw-bold btn-usar-cupon";
+                    btnUsar.textContent = "Usar Cupón";
+                    btnUsar.addEventListener("click", () => {
+                        establecerCuponActivo(promo);
+                        window.location.href = `/menu?cupon=${encodeURIComponent(promo.codigo)}`;
+                    });
+
+                    acciones.appendChild(btnCopiar);
+                    acciones.appendChild(btnUsar);
+                    pie.appendChild(badge);
+                    pie.appendChild(acciones);
+
+                    item.appendChild(h4);
+                    item.appendChild(p);
+                    item.appendChild(pie);
+                    listaEl.appendChild(item);
+                });
+            }
+
+            btnQuitarCupon?.addEventListener("click", () => {
+                establecerCuponActivo("");
+            });
+
+            renderizarPromociones(obtenerPromociones());
+            actualizarBannerCupon(obtenerCuponActivo());
+        })();
+    </script>
+
+    <%- include('Partials/footer') %>
+</body>
+</html>

@@ -1,0 +1,422 @@
+body {
+  background: #fdf8f2;
+  color: #4a3525;
+}
+
+.navbar, 
+.bg-dark,
+nav.navbar-dark {
+  background-color: #6d4127 !important; 
+}
+
+
+h1, .display-1, .display-2, .display-3, .display-4, .display-5 {
+  color: #54311b !important;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+/* Subtítulos y textos secundarios */
+.text-light, .text-muted-custom {
+  color: #6d4c41 !important;
+}
+
+.btn-warning,
+.btn-primary,
+button[type="submit"] {
+  background-color: #d99b26 !important;
+  border-color: #c4891e !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.btn-warning:hover,
+.btn-primary:hover,
+button[type="submit"]:hover {
+  background-color: #b8801c !important;
+  border-color: #a06e16 !important;
+  color: #ffffff !important;
+}
+
+
+
+/* Botón Cerrar Sesión (Café Mamá Luz) */
+.btn-danger,
+a.btn-danger,
+button.btn-danger {
+  background-color: #6d4127 !important;
+  border-color: #54311b !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.btn-danger:hover,
+a.btn-danger:hover,
+button.btn-danger:hover {
+  background-color: #54311b !important;
+  border-color: #3b2314 !important;
+  color: #ffffff !important;
+}
+
+
+/* Tarjeta de inicio de sesión / formulario  */
+body.login {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  background-color: #fdf8f2;
+}
+
+.login-card {
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(59, 35, 20, 0.15);
+  width: 320px;
+  text-align: center;
+  background-color: #ffffff;
+  border: 1px solid #e0d0c0;
+}
+
+.input-group {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d7ccc8;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background-color: #faf8f5;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #8d6e63;
+  box-shadow: 0 0 5px rgba(141, 110, 99, 0.4);
+}
+
+.button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.error {
+  color: #670909;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+
+/* Estilos para Botones Interactivos de Modalidad y Badges de Estado */
+.btn-outline-warning {
+  color: #54311b !important;
+  border-color: #d7ccc8 !important;
+  background-color: #faf8f5 !important;
+  transition: all 0.25s ease-in-out;
+}
+
+.btn-outline-warning:hover {
+  background-color: #f3e5d8 !important;
+  color: #3b2314 !important;
+  border-color: #c4891e !important;
+}
+
+.btn-check:checked + .btn-outline-warning {
+  background-color: #d99b26 !important;
+  color: #ffffff !important;
+  border-color: #c4891e !important;
+  box-shadow: 0 4px 10px rgba(217, 155, 38, 0.35);
+}
+
+.badge-mesa {
+  background-color: #28a745;
+  color: #ffffff;
+  font-size: 0.85rem;
+  padding: 0.35em 0.65em;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+/* Animación exclusiva para el mensaje "¡Bienvenidos a la Mesa de Nuestra Casa!" */
+@keyframes entradaMesa {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pulsoMesaSuave {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+.saludo-mesa,
+.anim-bienvenida-mesa {
+  display: inline-block !important;
+  font-size: 1.55rem;
+  letter-spacing: 0.3px;
+  color: #54311b !important;
+  will-change: transform, opacity;
+  animation: entradaMesa 0.75s ease-out forwards, pulsoMesaSuave 2.6s ease-in-out 0.75s infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saludo-mesa,
+  .anim-bienvenida-mesa {
+    animation: none !important;
+  }
+}
+
+/* Regla para mostrar imágenes completas sin recortes (Ajuste de Carta Digital) */
+.img-fit-contain {
+  object-fit: contain !important;
+  background-color: #fcf8f5;
+}
+
+/* Estilo uniforme y tamaño cercano para las fotos de los platos en el menú */
+.img-plato-menu {
+  height: 180px !important;
+  width: 100% !important;
+  object-fit: cover !important;
+  background-color: #faf8f5;
+  transition: transform 0.3s ease-in-out;
+}
+
+/* Efecto de zoom suave al pasar el cursor sobre las imágenes del menú */
+.card img.img-fit-contain,
+.card img.img-plato-menu:hover {
+  transform: scale(1.05);
+}
+
+/* Efecto de zoom suave al pasar el cursor sobre el logo circular principal */
+img.rounded-circle {
+  transition: transform 0.3s ease-in-out;
+}
+
+img.rounded-circle:hover {
+  transform: scale(1.08);
+}
+
+/* Estilo y transición complementaria para el Botón Flotante de Chat en Línea */
+.btn-chat-flotante {
+    transition: transform 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
+}
+
+.btn-chat-flotante:hover {
+    transform: scale(1.06);
+    box-shadow: 0 6px 16px rgba(217, 155, 38, 0.45) !important;
+    color: #ffffff !important;
+}
+
+/* Corrección de opacidad y visibilidad de letras transparentes en el login */
+.login-card p, 
+.login-card span, 
+.login-card small,
+body.login p, 
+body.login span, 
+body.login small {
+  color: #fdf8f2 !important;
+  opacity: 1 !important;
+}
+
+.login-card .text-muted,
+.login-card .text-secondary {
+  color: #f5e6d3 !important;
+  opacity: 1 !important;
+}
+
+/* ========================================================================== */
+/* MODO DE ALTO CONTRASTE / VISUALIZACIÓN NOCTURNA                          */
+/* ========================================================================== */
+body.modo-nocturno-contraste,
+body.modo-nocturno-contraste.login {
+  background: #18120e !important;
+  background-color: #18120e !important;
+  color: #fff8ee !important;
+}
+
+body.modo-nocturno-contraste h1,
+body.modo-nocturno-contraste h2,
+body.modo-nocturno-contraste h3,
+body.modo-nocturno-contraste h4,
+body.modo-nocturno-contraste h5,
+body.modo-nocturno-contraste h6,
+body.modo-nocturno-contraste .display-1,
+body.modo-nocturno-contraste .display-2,
+body.modo-nocturno-contraste .display-3,
+body.modo-nocturno-contraste .display-4,
+body.modo-nocturno-contraste .display-5,
+body.modo-nocturno-contraste label,
+body.modo-nocturno-contraste .saludo-mesa,
+body.modo-nocturno-contraste .anim-bienvenida-mesa {
+  color: #ffd98e !important;
+}
+
+body.modo-nocturno-contraste .text-light,
+body.modo-nocturno-contraste .text-muted,
+body.modo-nocturno-contraste .text-muted-custom,
+body.modo-nocturno-contraste .text-secondary,
+body.modo-nocturno-contraste p,
+body.modo-nocturno-contraste span,
+body.modo-nocturno-contraste small,
+body.modo-nocturno-contraste li {
+  color: #fff8ee !important;
+  opacity: 1 !important;
+}
+
+body.modo-nocturno-contraste .card,
+body.modo-nocturno-contraste .login-card,
+body.modo-nocturno-contraste .list-group-item,
+body.modo-nocturno-contraste .dropdown-menu {
+  background-color: #241912 !important;
+  color: #fff8ee !important;
+  border-color: #6d4127 !important;
+}
+
+body.modo-nocturno-contraste .dropdown-item {
+  color: #fff8ee !important;
+}
+
+body.modo-nocturno-contraste .dropdown-item:hover,
+body.modo-nocturno-contraste .dropdown-item:focus {
+  background-color: #3b2518 !important;
+  color: #ffd98e !important;
+}
+
+body.modo-nocturno-contraste .form-control,
+body.modo-nocturno-contraste .form-select,
+body.modo-nocturno-contraste .input-group input {
+  background-color: #2d1f16 !important;
+  color: #fff8ee !important;
+  border-color: #8d6e63 !important;
+}
+
+body.modo-nocturno-contraste .form-control::placeholder,
+body.modo-nocturno-contraste .input-group input::placeholder {
+  color: #d8c3ab !important;
+  opacity: 1 !important;
+}
+
+body.modo-nocturno-contraste .btn-outline-warning {
+  color: #ffd98e !important;
+  border-color: #d99b26 !important;
+  background-color: #241912 !important;
+}
+
+body.modo-nocturno-contraste .btn-outline-warning:hover {
+  background-color: #3b2518 !important;
+  color: #ffffff !important;
+}
+
+body.modo-nocturno-contraste .img-fit-contain,
+body.modo-nocturno-contraste .img-plato-menu {
+  background-color: #241912 !important;
+}
+
+/* ========================================================================== */
+/* ALINEACIÓN DE LA BARRA DE BÚSQUEDA EN EL ENCABEZADO                        */
+/* ========================================================================== */
+.navbar,
+header.navbar,
+.navbar > .container-fluid,
+.navbar > div {
+    display: flex;
+    align-items: center !important;
+}
+
+/* Asegura que el formulario de búsqueda no genere desalineación vertical */
+.navbar form,
+.navbar .d-flex[role="search"],
+nav form {
+    margin-bottom: 0 !important;
+    display: flex;
+    align-items: center !important;
+}
+
+/* ========================================================================== */
+/* DISEÑO RESPONSIVO (MÓVILES Y TABLETAS - PANTALLAS MENORES A 768px)          */
+/* ========================================================================== */
+@media (max-width: 768px) {
+    
+    /* 1. Ajustes globales de contenedores */
+    body {
+        padding: 5px;
+        overflow-x: hidden;
+    }
+
+    .card, 
+    main.container,
+    .login-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 10px auto !important;
+        padding: 15px !important;
+        box-sizing: border-box;
+    }
+
+    /* 2. Formularios, inputs y botones táctiles */
+    form input,
+    form select,
+    form textarea,
+    form button,
+    .form-control,
+    .form-select {
+        width: 100% !important;
+        box-sizing: border-box;
+        font-size: 16px !important; /* Previene zoom automático en iOS */
+    }
+
+    /* 3. Botones de modalidad de entrega en el menú (Domicilio, En Mesa, Llevar) */
+    .btn-group {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        gap: 5px;
+    }
+
+    .btn-group .btn {
+        width: 100%;
+        border-radius: 8px !important;
+    }
+
+    /* 4. Adaptación del carrito de compras y listados */
+    .list-group-item {
+        flex-direction: column;
+        align-items: flex-start !important;
+        text-align: left;
+    }
+
+    .list-group-item form {
+        width: 100%;
+        text-align: right;
+        margin-top: 5px;
+    }
+
+    /* 5. Imágenes, banners y mapas interactivos */
+    iframe, 
+    img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    /* 6. Barra de navegación superior */
+    nav .navbar-nav,
+    .navbar,
+    header {
+        flex-direction: column;
+        text-align: center;
+    }
+}

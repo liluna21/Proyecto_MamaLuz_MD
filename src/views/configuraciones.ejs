@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Configuraciones - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+    <style>
+        /* Accesibilidad: Garantiza contraste legible del botón secundario cuando está activo el modo nocturno */
+        html.modo-nocturno-contraste #btnVolverConfiguracion,
+        body.modo-nocturno-contraste #btnVolverConfiguracion {
+            color: #f8f9fa !important;
+            border-color: #f8f9fa !important;
+            background-color: transparent !important;
+        }
+        html.modo-nocturno-contraste #btnVolverConfiguracion:hover,
+        body.modo-nocturno-contraste #btnVolverConfiguracion:hover {
+            background-color: #d99b26 !important;
+            border-color: #d99b26 !important;
+            color: #212529 !important;
+        }
+    </style>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+    <% const perfilUsuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+    <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
+    <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
+    <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
+    <% const rolCrudo = (perfilUsuario.rol || 'cliente').toString().trim().toLowerCase(); %>
+    <% const esAdministrador = ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolCrudo) || correoSesion === 'admin@mamaluz.com'; %>
+    <% const textoMensaje = (typeof mensaje !== 'undefined' && mensaje) ? mensaje : null; %>
+    <% const configActual = (typeof config !== 'undefined' && config) ? config : ((perfilUsuario && perfilUsuario.config) ? perfilUsuario.config : {}); %>
+
+    <main class="container my-5" style="max-width: 600px;">
+        <div class="card shadow p-4 rounded bg-white">
+            <h2 class="text-dark fw-bold mb-1 text-center">⚙️ Configuraciones de Cuenta</h2>
+            <% if (nombreCliente) { %>
+                <p class="text-muted text-center small mb-4">Preferencias de <strong><%= nombreCliente %></strong> (<%= esAdministrador ? 'Administrador' : 'Cliente' %>)</p>
+            <% } else { %>
+                <p class="text-muted text-center small mb-4">Comida Típica de Mamá Luz</p>
+            <% } %>
+
+            <div id="alertaPreferenciasLocal" class="alert alert-success text-center <%= textoMensaje ? '' : 'd-none' %>" role="alert">
+                <%= textoMensaje || '¡Preferencias guardadas correctamente!' %>
+            </div>
+
+            <!-- Confidencialidad: El backend identifica al usuario mediante req.session.usuario (sin enviar id_cliente ni rol manipulables) -->
+            <form id="formConfiguracionCuenta" action="/guardar-configuracion" method="POST">
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="notifCorreo" name="notifCorreo" <%= Boolean(configActual.notifCorreo) ? 'checked' : '' %>>
+                    <label class="form-check-label fw-bold" for="notifCorreo">Recibir notificaciones y promociones por Correo</label>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="notifWhatsapp" name="notifWhatsapp" <%= Boolean(configActual.notifWhatsapp) ? 'checked' : '' %>>
+                    <label class="form-check-label fw-bold" for="notifWhatsapp">Recibir avisos de pedidos por WhatsApp</label>
+                </div>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="autocompletarPedido" name="autocompletarPedido" <%= (configActual.autocompletarPedido !== false) ? 'checked' : '' %>>
+                    <label class="form-check-label fw-bold" for="autocompletarPedido">Autocompletar mis datos de entrega y modalidad en el carrito</label>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="modoOscuro" name="modoOscuro" <%= Boolean(configActual.modoOscuro) ? 'checked' : '' %>>
+                    <label class="form-check-label fw-bold" for="modoOscuro">Activar modo de alto contraste / visualización nocturna</label>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" id="btnGuardarConfig" class="btn btn-warning fw-bold rounded-pill">Guardar Preferencias</button>
+                    <a id="btnVolverConfiguracion"
+                       href="<%= esAdministrador ? '/dashboard' : '/menu' %>"
+                       class="btn <%= Boolean(configActual.modoOscuro) ? 'btn-outline-light' : 'btn-outline-dark' %> rounded-pill fw-semibold">
+                        <%= esAdministrador ? 'Volver al Panel Administrativo' : 'Volver al Menú' %>
+                    </a>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script id="datosSesionConfiguracion" type="application/json">
+        <%- JSON.stringify({
+            idCliente: idClienteSesion,
+            correoSesion: correoSesion
+        }) %>
+    </script>
+
+    <script>
+        (function () {
+            const CLAVE_BASE_CONFIG = "preferenciasCuentaMamaLuz";
+
+            let sesionActual = { idCliente: "", correoSesion: "" };
+            try {
+                const rawSesion = document.getElementById("datosSesionConfiguracion")?.textContent;
+                if (rawSesion) {
+                    sesionActual = Object.assign(sesionActual, JSON.parse(rawSesion));
+                }
+            } catch (e) {
+                // Usar claves por defecto si falla el parseo
+            }
+
+            function obtenerClaveConfigSesion() {
+                if (sesionActual.idCliente) return `${CLAVE_BASE_CONFIG}_id_${sesionActual.idCliente}`;
+                if (sesionActual.correoSesion) return `${CLAVE_BASE_CONFIG}_${sesionActual.correoSesion}`;
+                return CLAVE_BASE_CONFIG;
+            }
+
+            const CLAVE_CONFIG = obtenerClaveConfigSesion();
+
+            const formConfig = document.getElementById("formConfiguracionCuenta");
+            const switchCorreo = document.getElementById("notifCorreo");
+            const switchWhatsapp = document.getElementById("notifWhatsapp");
+            const switchAutocompletar = document.getElementById("autocompletarPedido");
+            const switchModoOscuro = document.getElementById("modoOscuro");
+            const alertaLocal = document.getElementById("alertaPreferenciasLocal");
+            const btnGuardar = document.getElementById("btnGuardarConfig");
+            const btnVolver = document.getElementById("btnVolverConfiguracion");
+
+            let guardandoConfig = false;
+
+            function mostrarAlertaConfig(tipo, texto) {
+                if (!alertaLocal) return;
+                alertaLocal.classList.remove("alert-success", "alert-danger", "d-none");
+                alertaLocal.classList.add(`alert-${tipo}`);
+                alertaLocal.textContent = texto;
+            }
+
+            function sincronizarModoNocturno(activo) {
+                const habilitado = Boolean(activo);
+                document.documentElement.classList.toggle("modo-nocturno-contraste", habilitado);
+                document.body.classList.toggle("modo-nocturno-contraste", habilitado);
+
+                if (btnVolver) {
+                    btnVolver.classList.toggle("btn-outline-light", habilitado);
+                    btnVolver.classList.toggle("btn-outline-dark", !habilitado);
+                }
+            }
+
+            try {
+                const guardadas = JSON.parse(localStorage.getItem(CLAVE_CONFIG) || "null");
+                if (guardadas && typeof guardadas === "object") {
+                    if (switchCorreo && typeof guardadas.notifCorreo === "boolean") {
+                        switchCorreo.checked = guardadas.notifCorreo;
+                    }
+                    if (switchWhatsapp && typeof guardadas.notifWhatsapp === "boolean") {
+                        switchWhatsapp.checked = guardadas.notifWhatsapp;
+                    }
+                    if (switchAutocompletar && typeof guardadas.autocompletarPedido === "boolean") {
+                        switchAutocompletar.checked = guardadas.autocompletarPedido;
+                    }
+                    if (switchModoOscuro && typeof guardadas.modoOscuro === "boolean") {
+                        switchModoOscuro.checked = guardadas.modoOscuro;
+                        sincronizarModoNocturno(guardadas.modoOscuro);
+                    }
+                } else if (switchModoOscuro) {
+                    sincronizarModoNocturno(switchModoOscuro.checked);
+                }
+            } catch (e) {
+                // Ignorar errores de acceso a localStorage
+            }
+
+            switchModoOscuro?.addEventListener("change", (evento) => {
+                sincronizarModoNocturno(evento.target.checked);
+            });
+
+            formConfig?.addEventListener("submit", async (e) => {
+                e.preventDefault();
+
+                // Disponibilidad: Evitar envíos duplicados al hacer doble clic
+                if (guardandoConfig) return;
+
+                guardandoConfig = true;
+                if (btnGuardar) {
+                    btnGuardar.disabled = true;
+                    btnGuardar.textContent = "Guardando...";
+                }
+
+                // Confidencialidad: Enviar únicamente las banderas booleanas de preferencias (el backend identifica la sesión)
+                const payloadServidor = {
+                    notifCorreo: Boolean(switchCorreo?.checked),
+                    notifWhatsapp: Boolean(switchWhatsapp?.checked),
+                    autocompletarPedido: Boolean(switchAutocompletar?.checked),
+                    modoOscuro: Boolean(switchModoOscuro?.checked),
+                    altoContraste: Boolean(switchModoOscuro?.checked)
+                };
+
+                try {
+                    const respuesta = await fetch(formConfig.getAttribute("action") || "/guardar-configuracion", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        body: JSON.stringify(payloadServidor)
+                    });
+
+                    const resultado = await respuesta.json().catch(() => ({}));
+                    if (!respuesta.ok || resultado.ok === false) {
+                        throw new Error(resultado.mensaje || "No se pudieron guardar las preferencias en el servidor.");
+                    }
+
+                    try {
+                        localStorage.setItem(CLAVE_CONFIG, JSON.stringify(payloadServidor));
+                        localStorage.setItem("preferenciasCuenta", JSON.stringify(payloadServidor));
+                    } catch (errStorage) {
+                        // Ignorar errores de acceso a localStorage
+                    }
+
+                    sincronizarModoNocturno(payloadServidor.modoOscuro);
+                    mostrarAlertaConfig("success", resultado.mensaje || "¡Preferencias guardadas correctamente!");
+                } catch (err) {
+                    mostrarAlertaConfig("danger", err.message || "Error de conexión al guardar las preferencias.");
+                } finally {
+                    guardandoConfig = false;
+                    if (btnGuardar) {
+                        btnGuardar.disabled = false;
+                        btnGuardar.textContent = "Guardar Preferencias";
+                    }
+                }
+            });
+        })();
+    </script>
+
+    <%- include('Partials/footer') %>
+</body>
+</html>

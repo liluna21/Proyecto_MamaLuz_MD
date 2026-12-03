@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Búsquedas Guardadas - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+    <% const perfilUsuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+    <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
+    <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
+    <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
+    <% const listaBusquedas = (typeof busquedas !== 'undefined' && Array.isArray(busquedas)) ? busquedas : []; %>
+
+    <main class="container my-5" style="max-width: 600px;">
+        <div class="card shadow p-4 rounded bg-white">
+            <h2 class="text-dark fw-bold mb-1 text-center">🔍 Búsquedas Guardadas</h2>
+            <% if (nombreCliente) { %>
+                <p class="text-muted text-center small mb-4">Historial de búsqueda de <strong><%= nombreCliente %></strong> en el menú de Mamá Luz</p>
+            <% } else { %>
+                <p class="text-muted text-center small mb-4">Tus términos de búsqueda frecuentes en el menú de Mamá Luz</p>
+            <% } %>
+
+            <div id="alertaBusquedas" class="alert alert-success text-center py-2 small d-none" role="alert"></div>
+
+            <form id="formNuevaBusqueda" class="input-group mb-3">
+                <input
+                    type="text"
+                    id="inputNuevoTermino"
+                    class="form-control"
+                    placeholder="Agregar término (ej. Sango, Papa guata, Queso campesino)..."
+                    aria-label="Agregar término de búsqueda"
+                >
+                <button type="submit" class="btn btn-warning fw-bold px-3">Guardar</button>
+            </form>
+
+            <!-- Sugerencias rápidas del catálogo para demostración ágil -->
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-4">
+                <span class="text-muted small me-1">Sugeridos:</span>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill py-0 px-2 small btn-sugerencia-busqueda" data-sugerencia="Sango de Páramo">Sango de Páramo</button>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill py-0 px-2 small btn-sugerencia-busqueda" data-sugerencia="Agua de Panela">Agua de Panela</button>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill py-0 px-2 small btn-sugerencia-busqueda" data-sugerencia="Empanadas de Pipián">Empanadas de Pipián</button>
+                <button type="button" class="btn btn-sm btn-light border rounded-pill py-0 px-2 small btn-sugerencia-busqueda" data-sugerencia="Manjar Blanco">Manjar Blanco</button>
+            </div>
+
+            <ul id="listaBusquedasGuardadas" class="list-group mb-4">
+                <% if (listaBusquedas.length > 0) { %>
+                    <% listaBusquedas.forEach(termino => { %>
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2" data-termino="<%= termino %>">
+                            <span class="text-break"><i class="bi bi-search me-2"></i> <%= termino %></span>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <a href="/menu?buscar=<%= encodeURIComponent(termino) %>" class="btn btn-sm btn-outline-warning rounded-pill">Buscar Ahora</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill btn-eliminar-termino" title="Eliminar término" aria-label="Eliminar <%= termino %>">&times;</button>
+                            </div>
+                        </li>
+                    <% }) %>
+                <% } %>
+            </ul>
+
+            <p id="mensajeSinBusquedas" class="text-center text-muted <%= listaBusquedas.length > 0 ? 'd-none' : '' %>">
+                No tienes búsquedas recientes guardadas.
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 text-center">
+                <a href="/menu" class="btn btn-dark rounded-pill px-4">Volver al Menú</a>
+                <button type="button" id="btnLimpiarBusquedas" class="btn btn-outline-danger rounded-pill px-3">Limpiar Historial</button>
+            </div>
+        </div>
+    </main>
+
+    <script id="datosSesionBusquedas" type="application/json">
+        <%- JSON.stringify({
+            idCliente: idClienteSesion,
+            correoSesion: correoSesion
+        }) %>
+    </script>
+
+    <script>
+        (function () {
+            const CLAVE_BASE_STORAGE = "busquedasGuardadasMamaLuz";
+
+            let sesionActual = { idCliente: "", correoSesion: "" };
+            try {
+                const rawSesion = document.getElementById("datosSesionBusquedas")?.textContent;
+                if (rawSesion) {
+                    sesionActual = Object.assign(sesionActual, JSON.parse(rawSesion));
+                }
+            } catch (e) {
+                // Usar valores por defecto si falla el parseo
+            }
+
+            function obtenerClaveBusquedasSesion() {
+                if (sesionActual.idCliente) return `${CLAVE_BASE_STORAGE}_id_${sesionActual.idCliente}`;
+                if (sesionActual.correoSesion) return `${CLAVE_BASE_STORAGE}_${sesionActual.correoSesion}`;
+                return CLAVE_BASE_STORAGE;
+            }
+
+            const CLAVE_STORAGE = obtenerClaveBusquedasSesion();
+            const TERMINOS_INICIALES = ["Sango", "Mote", "Café de origen", "Amasijos"];
+
+            const formNueva = document.getElementById("formNuevaBusqueda");
+            const inputTermino = document.getElementById("inputNuevoTermino");
+            const listaEl = document.getElementById("listaBusquedasGuardadas");
+            const mensajeVacio = document.getElementById("mensajeSinBusquedas");
+            const btnLimpiar = document.getElementById("btnLimpiarBusquedas");
+            const alertaBusquedas = document.getElementById("alertaBusquedas");
+            const botonesSugerencia = document.querySelectorAll(".btn-sugerencia-busqueda");
+
+            let temporizadorAlerta = null;
+
+            function mostrarAlerta(texto, tipo = "success") {
+                if (!alertaBusquedas) return;
+                alertaBusquedas.className = `alert alert-${tipo} text-center py-2 small`;
+                alertaBusquedas.textContent = texto;
+                alertaBusquedas.classList.remove("d-none");
+
+                if (temporizadorAlerta) clearTimeout(temporizadorAlerta);
+                temporizadorAlerta = setTimeout(() => {
+                    alertaBusquedas.classList.add("d-none");
+                }, 2500);
+            }
+
+            function obtenerBusquedas() {
+                try {
+                    const crudo = localStorage.getItem(CLAVE_STORAGE);
+                    if (crudo !== null) {
+                        const parseado = JSON.parse(crudo);
+                        if (Array.isArray(parseado)) {
+                            return parseado;
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+
+                const desdeServidor = Array.from(listaEl?.querySelectorAll("li[data-termino]") || [])
+                    .map((li) => li.getAttribute("data-termino"))
+                    .filter(Boolean);
+
+                const base = desdeServidor.length > 0 ? desdeServidor : TERMINOS_INICIALES.slice();
+                guardarBusquedas(base, false);
+                return base;
+            }
+
+            async function sincronizarBusquedasServidor(terminos) {
+                try {
+                    await fetch("/busquedas/sincronizar", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            id_cliente: sesionActual.idCliente || null,
+                            busquedas: terminos
+                        })
+                    });
+                } catch (e) {
+                    // Mantener funcionamiento local si el endpoint aún no existe
+                }
+            }
+
+            function guardarBusquedas(terminos, notificarServidor = true) {
+                try {
+                    localStorage.setItem(CLAVE_STORAGE, JSON.stringify(terminos));
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+                if (notificarServidor) {
+                    sincronizarBusquedasServidor(terminos);
+                }
+            }
+
+            function agregarTerminoBusqueda(terminoCrudo) {
+                const limpio = String(terminoCrudo || "").trim();
+                if (!limpio) {
+                    inputTermino?.focus();
+                    return;
+                }
+
+                const actuales = obtenerBusquedas();
+                const sinDuplicado = actuales.filter(
+                    (item) => item.toLowerCase() !== limpio.toLowerCase()
+                );
+                const actualizadas = [limpio, ...sinDuplicado];
+
+                guardarBusquedas(actualizadas);
+                renderizarLista(actualizadas);
+                mostrarAlerta(`🔍 Búsqueda "${limpio}" guardada en tu historial.`);
+
+                if (inputTermino) {
+                    inputTermino.value = "";
+                    inputTermino.focus();
+                }
+            }
+
+            function renderizarLista(terminos) {
+                if (!listaEl) return;
+                listaEl.innerHTML = "";
+
+                if (!Array.isArray(terminos) || terminos.length === 0) {
+                    mensajeVacio?.classList.remove("d-none");
+                    return;
+                }
+
+                mensajeVacio?.classList.add("d-none");
+
+                terminos.forEach((termino) => {
+                    const li = document.createElement("li");
+                    li.className = "list-group-item d-flex justify-content-between align-items-center gap-2";
+                    li.setAttribute("data-termino", termino);
+
+                    const span = document.createElement("span");
+                    span.className = "text-break";
+                    span.innerHTML = `<i class="bi bi-search me-2"></i> `;
+                    span.appendChild(document.createTextNode(termino));
+
+                    const acciones = document.createElement("div");
+                    acciones.className = "d-flex align-items-center gap-2 flex-shrink-0";
+
+                    const enlace = document.createElement("a");
+                    enlace.href = `/menu?buscar=${encodeURIComponent(termino)}`;
+                    enlace.className = "btn btn-sm btn-outline-warning rounded-pill";
+                    enlace.textContent = "Buscar Ahora";
+
+                    const btnEliminar = document.createElement("button");
+                    btnEliminar.type = "button";
+                    btnEliminar.className = "btn btn-sm btn-outline-danger rounded-pill btn-eliminar-termino";
+                    btnEliminar.title = "Eliminar término";
+                    btnEliminar.setAttribute("aria-label", `Eliminar ${termino}`);
+                    btnEliminar.innerHTML = "&times;";
+
+                    btnEliminar.addEventListener("click", () => {
+                        const actualizadas = obtenerBusquedas().filter((item) => item !== termino);
+                        guardarBusquedas(actualizadas);
+                        renderizarLista(actualizadas);
+                        mostrarAlerta("Término eliminado del historial.", "secondary");
+                    });
+
+                    acciones.appendChild(enlace);
+                    acciones.appendChild(btnEliminar);
+                    li.appendChild(span);
+                    li.appendChild(acciones);
+                    listaEl.appendChild(li);
+                });
+            }
+
+            formNueva?.addEventListener("submit", (e) => {
+                e.preventDefault();
+                agregarTerminoBusqueda(inputTermino?.value || "");
+            });
+
+            botonesSugerencia.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const sugerencia = btn.getAttribute("data-sugerencia") || "";
+                    agregarTerminoBusqueda(sugerencia);
+                });
+            });
+
+            btnLimpiar?.addEventListener("click", () => {
+                guardarBusquedas([]);
+                renderizarLista([]);
+                mostrarAlerta("Historial de búsquedas limpiado.", "secondary");
+            });
+
+            renderizarLista(obtenerBusquedas());
+        })();
+    </script>
+
+    <%- include('Partials/footer') %>
+</body>
+</html>

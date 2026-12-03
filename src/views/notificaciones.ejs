@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Centro de Notificaciones - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+    <% const perfilUsuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+    <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
+    <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
+    <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
+    <% const rolCrudo = (perfilUsuario.rol || 'cliente').toString().trim().toLowerCase(); %>
+    <% const esAdministrador = ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolCrudo) || correoSesion === 'admin@mamaluz.com'; %>
+    <% const listaNotificaciones = (typeof notificaciones !== 'undefined' && Array.isArray(notificaciones)) ? notificaciones : []; %>
+
+    <main class="container my-5">
+        <h2 class="text-dark fw-bold mb-1 text-center">🔔 Centro de Notificaciones</h2>
+        <% if (nombreCliente) { %>
+            <p class="text-muted text-center small mb-4">Avisos y estado de pedidos para <strong><%= nombreCliente %></strong></p>
+        <% } else { %>
+            <p class="text-muted text-center small mb-4">Comida Típica de Mamá Luz</p>
+        <% } %>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <span id="contadorNoLeidas" class="badge bg-warning text-dark d-none"></span>
+                    <div class="d-flex flex-wrap justify-content-end gap-2 ms-auto">
+                        <button type="button" id="btnMarcarLeidas" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                            Marcar todas como leídas
+                        </button>
+                        <button type="button" id="btnLimpiarNotificaciones" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                            Limpiar Notificaciones
+                        </button>
+                    </div>
+                </div>
+
+                <div id="listaNotificacionesRender" class="list-group shadow">
+                    <% if (listaNotificaciones.length > 0) { %>
+                        <% listaNotificaciones.forEach(notif => { %>
+                            <div
+                                class="list-group-item p-3 mb-2 border rounded bg-white"
+                                data-titulo="<%= notif.tipo || notif.titulo || 'Notificación' %>"
+                                data-fecha="<%= notif.fecha || '' %>"
+                                data-mensaje="<%= notif.texto || notif.mensaje || '' %>"
+                                data-enlace="<%= notif.enlace || '' %>"
+                                data-leida="<%= notif.leida ? 'true' : 'false' %>"
+                            >
+                                <div class="d-flex w-100 justify-content-between align-items-start gap-2">
+                                    <h5 class="fw-bold text-dark mb-1"><%= notif.tipo || notif.titulo || 'Notificación' %></h5>
+                                    <small class="text-muted flex-shrink-0"><%= notif.fecha || '' %></small>
+                                </div>
+                                <p class="mb-1 text-secondary"><%= notif.texto || notif.mensaje || '' %></p>
+                            </div>
+                        <% }) %>
+                    <% } %>
+                </div>
+
+                <p id="mensajeSinNotificaciones" class="text-center text-muted mt-3 <%= listaNotificaciones.length > 0 ? 'd-none' : '' %>">
+                    No tienes notificaciones nuevas.
+                </p>
+
+                <div class="text-center mt-4 d-flex flex-wrap justify-content-center gap-2">
+                    <a href="<%= esAdministrador ? '/dashboard' : '/menu' %>" class="btn btn-warning fw-bold rounded-pill px-4">
+                        <%= esAdministrador ? 'Volver al Panel Administrativo' : 'Volver al Menú de Pedidos' %>
+                    </a>
+                    <% if (!esAdministrador) { %>
+                        <a href="/promociones" class="btn btn-outline-dark rounded-pill px-4">Ver Promociones</a>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script id="datosSesionNotificaciones" type="application/json">
+        <%- JSON.stringify({
+            idCliente: idClienteSesion,
+            correoSesion: correoSesion,
+            nombreCliente: nombreCliente,
+            esAdministrador: esAdministrador
+        }) %>
+    </script>
+
+    <script>
+        (function () {
+            const CLAVE_BASE_NOTIFICACIONES = "notificacionesMamaLuz";
+
+            let sesionActual = {
+                idCliente: "",
+                correoSesion: "",
+                nombreCliente: "",
+                esAdministrador: false
+            };
+
+            try {
+                const rawSesion = document.getElementById("datosSesionNotificaciones")?.textContent;
+                if (rawSesion) {
+                    sesionActual = Object.assign(sesionActual, JSON.parse(rawSesion));
+                }
+            } catch (e) {
+                // Usar valores por defecto si falla el parseo
+            }
+
+            function obtenerClaveNotificacionesSesion() {
+                if (sesionActual.idCliente) return `${CLAVE_BASE_NOTIFICACIONES}_id_${sesionActual.idCliente}`;
+                if (sesionActual.correoSesion) return `${CLAVE_BASE_NOTIFICACIONES}_${sesionActual.correoSesion}`;
+                return CLAVE_BASE_NOTIFICACIONES;
+            }
+
+            const CLAVE_NOTIFICACIONES = obtenerClaveNotificacionesSesion();
+
+            const NOTIFICACIONES_INICIALES = sesionActual.esAdministrador
+                ? [
+                    {
+                        tipo: "Resumen Operativo Activo",
+                        fecha: "Hoy",
+                        texto: "Tienes productos con bajo stock (< 10) y próximos a vencer en el Panel Administrativo.",
+                        enlace: "/dashboard",
+                        leida: false
+                    }
+                ]
+                : [
+                    {
+                        tipo: "¡Pedido en Cocina!",
+                        fecha: "Hace unos minutos",
+                        texto: "Tu orden reciente en Comida Típica de Mamá Luz ya está siendo preparada en el fogón.",
+                        enlace: "/menu",
+                        leida: false
+                    },
+                    {
+                        tipo: "Cupón de Bienvenida Disponible",
+                        fecha: "Promoción activa",
+                        texto: "Usa el código PARAMO15 para obtener 15% de descuento en pedidos superiores a $30.000.",
+                        enlace: "/promociones",
+                        leida: false
+                    },
+                    {
+                        tipo: "¡Bienvenido a Mamá Luz!",
+                        fecha: "Cuenta verificada",
+                        texto: `Hola ${sesionActual.nombreCliente || 'Cliente'}, gracias por ser parte de nuestra casa. Disfruta de la verdadera comida de páramo.`,
+                        enlace: "/perfil",
+                        leida: false
+                    }
+                ];
+
+            const listaEl = document.getElementById("listaNotificacionesRender");
+            const mensajeVacio = document.getElementById("mensajeSinNotificaciones");
+            const btnMarcarLeidas = document.getElementById("btnMarcarLeidas");
+            const btnLimpiar = document.getElementById("btnLimpiarNotificaciones");
+            const contadorNoLeidas = document.getElementById("contadorNoLeidas");
+
+            function obtenerNotificaciones() {
+                const desdeServidor = Array.from(listaEl?.querySelectorAll("[data-titulo]") || []).map((el) => ({
+                    tipo: el.getAttribute("data-titulo") || "Notificación",
+                    fecha: el.getAttribute("data-fecha") || "",
+                    texto: el.getAttribute("data-mensaje") || "",
+                    enlace: el.getAttribute("data-enlace") || "",
+                    leida: el.getAttribute("data-leida") === "true"
+                }));
+
+                if (desdeServidor.length > 0) {
+                    guardarNotificaciones(desdeServidor, false);
+                    return desdeServidor;
+                }
+
+                try {
+                    const crudo = localStorage.getItem(CLAVE_NOTIFICACIONES);
+                    if (crudo !== null) {
+                        const parseado = JSON.parse(crudo);
+                        if (Array.isArray(parseado)) {
+                            return parseado;
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+
+                const base = NOTIFICACIONES_INICIALES.slice();
+                guardarNotificaciones(base, false);
+                return base;
+            }
+
+            async function sincronizarNotificacionesServidor(items) {
+                try {
+                    await fetch("/notificaciones/sincronizar", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            id_cliente: sesionActual.idCliente || null,
+                            notificaciones: items
+                        })
+                    });
+                } catch (e) {
+                    // Mantener funcionamiento local si el endpoint aún no existe
+                }
+            }
+
+            function guardarNotificaciones(items, notificarServidor = true) {
+                try {
+                    localStorage.setItem(CLAVE_NOTIFICACIONES, JSON.stringify(items));
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+                if (notificarServidor) {
+                    sincronizarNotificacionesServidor(items);
+                }
+            }
+
+            function actualizarContadorNoLeidas(items) {
+                if (!contadorNoLeidas) return;
+                const pendientes = Array.isArray(items) ? items.filter((n) => !n.leida).length : 0;
+                if (pendientes > 0) {
+                    contadorNoLeidas.textContent = pendientes === 1 ? "1 notificación nueva" : `${pendientes} notificaciones nuevas`;
+                    contadorNoLeidas.classList.remove("d-none");
+                } else {
+                    contadorNoLeidas.classList.add("d-none");
+                }
+            }
+
+            function renderizarNotificaciones(items) {
+                if (!listaEl) return;
+                listaEl.innerHTML = "";
+                actualizarContadorNoLeidas(items);
+
+                if (!Array.isArray(items) || items.length === 0) {
+                    mensajeVacio?.classList.remove("d-none");
+                    btnMarcarLeidas?.classList.add("d-none");
+                    btnLimpiar?.classList.add("d-none");
+                    return;
+                }
+
+                mensajeVacio?.classList.add("d-none");
+                btnMarcarLeidas?.classList.remove("d-none");
+                btnLimpiar?.classList.remove("d-none");
+
+                items.forEach((notif, indice) => {
+                    const item = document.createElement("div");
+                    item.className = notif.leida
+                        ? "list-group-item p-3 mb-2 border rounded bg-light opacity-75"
+                        : "list-group-item p-3 mb-2 border rounded bg-white";
+
+                    const cabecera = document.createElement("div");
+                    cabecera.className = "d-flex w-100 justify-content-between align-items-start gap-2";
+
+                    const h5 = document.createElement("h5");
+                    h5.className = "fw-bold text-dark mb-1";
+                    h5.textContent = notif.tipo || notif.titulo || "Notificación";
+
+                    const derecha = document.createElement("div");
+                    derecha.className = "d-flex align-items-center gap-2 flex-shrink-0";
+
+                    const fechaEl = document.createElement("small");
+                    fechaEl.className = "text-muted";
+                    fechaEl.textContent = notif.fecha || "";
+
+                    const btnEliminar = document.createElement("button");
+                    btnEliminar.type = "button";
+                    btnEliminar.className = "btn btn-sm btn-outline-danger rounded-pill py-0 px-2";
+                    btnEliminar.title = "Eliminar notificación";
+                    btnEliminar.setAttribute("aria-label", "Eliminar notificación");
+                    btnEliminar.innerHTML = "&times;";
+                    btnEliminar.addEventListener("click", () => {
+                        const actualizadas = obtenerNotificaciones().filter((_, idx) => idx !== indice);
+                        guardarNotificaciones(actualizadas);
+                        renderizarNotificaciones(actualizadas);
+                    });
+
+                    derecha.appendChild(fechaEl);
+                    derecha.appendChild(btnEliminar);
+                    cabecera.appendChild(h5);
+                    cabecera.appendChild(derecha);
+
+                    const p = document.createElement("p");
+                    p.className = "mb-2 text-secondary";
+                    p.textContent = notif.texto || notif.mensaje || "";
+
+                    const pie = document.createElement("div");
+                    pie.className = "d-flex flex-wrap justify-content-between align-items-center gap-2";
+
+                    const estadoBadge = document.createElement("span");
+                    estadoBadge.className = notif.leida
+                        ? "badge bg-secondary"
+                        : "badge bg-warning text-dark";
+                    estadoBadge.textContent = notif.leida ? "Leída" : "Nueva";
+
+                    const accionesPie = document.createElement("div");
+                    accionesPie.className = "d-flex align-items-center gap-3";
+
+                    if (notif.enlace) {
+                        const linkAccion = document.createElement("a");
+                        linkAccion.href = notif.enlace;
+                        linkAccion.className = "btn btn-sm btn-outline-warning rounded-pill py-0 px-2 small fw-semibold";
+                        linkAccion.textContent = "Ver detalle";
+                        accionesPie.appendChild(linkAccion);
+                    }
+
+                    const btnToggleLeida = document.createElement("button");
+                    btnToggleLeida.type = "button";
+                    btnToggleLeida.className = "btn btn-sm btn-link text-decoration-none p-0 small fw-semibold";
+                    btnToggleLeida.textContent = notif.leida ? "Marcar como no leída" : "Marcar como leída";
+                    btnToggleLeida.addEventListener("click", () => {
+                        const actualizadas = obtenerNotificaciones().map((n, idx) =>
+                            idx === indice ? { ...n, leida: !n.leida } : n
+                        );
+                        guardarNotificaciones(actualizadas);
+                        renderizarNotificaciones(actualizadas);
+                    });
+
+                    accionesPie.appendChild(btnToggleLeida);
+                    pie.appendChild(estadoBadge);
+                    pie.appendChild(accionesPie);
+
+                    item.appendChild(cabecera);
+                    item.appendChild(p);
+                    item.appendChild(pie);
+                    listaEl.appendChild(item);
+                });
+            }
+
+            btnMarcarLeidas?.addEventListener("click", () => {
+                const actualizadas = obtenerNotificaciones().map((n) => ({ ...n, leida: true }));
+                guardarNotificaciones(actualizadas);
+                renderizarNotificaciones(actualizadas);
+            });
+
+            btnLimpiar?.addEventListener("click", () => {
+                guardarNotificaciones([]);
+                renderizarNotificaciones([]);
+            });
+
+            renderizarNotificaciones(obtenerNotificaciones());
+        })();
+    </script>
+
+    <%- include('Partials/footer') %>
+</body>
+</html>

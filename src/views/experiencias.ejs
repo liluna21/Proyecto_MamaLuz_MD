@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= etiqueta %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+
+    <% const hoyIso = new Date().toISOString().split('T')[0]; %>
+
+    <main class="container my-5" style="max-width: 950px;">
+        <div class="text-center mb-5">
+            <h1 class="fw-bold" style="color: #54311b;">🏡 Cabañas de Páramo (Hospedaje)</h1>
+            <p class="text-muted">Disfruta de un descanso único en Chuscales · Tarifa por noche (sin alimentación).</p>
+        </div>
+
+        <div class="row g-4">
+            <% cabanas.forEach((c, index) => { %>
+                <% const precioNoche = Number(c.precio || (index === 0 ? 30000 : index === 1 ? 50000 : 80000)); %>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white h-100">
+                        <img src="<%= c.imagen %>" class="card-img-top" alt="<%= c.nombre %>" style="height: 200px; object-fit: cover;">
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <h4 class="fw-bold text-dark m-0"><%= c.nombre %></h4>
+                            </div>
+
+                            <div class="mb-3">
+                                <span class="fw-bold fs-5 text-success">$ <%= precioNoche.toLocaleString('es-CO') %></span>
+                                <small class="text-muted">/ noche · sin alimentación</small>
+                            </div>
+
+                            <ul class="list-unstyled text-muted small mb-4">
+                                <% c.detalles.forEach(d => { %>
+                                    <li class="mb-2">✔️ <%= d %></li>
+                                <% }) %>
+                            </ul>
+
+                            <div class="mt-auto d-grid gap-2">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-dark w-100 rounded-pill btn-disponibilidad"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalDisponibilidad"
+                                    data-id="<%= c.id || ('cabana-' + (index + 1)) %>"
+                                    data-cabana="<%= c.nombre %>"
+                                    data-precio="<%= precioNoche %>"
+                                    data-imagen="<%= c.imagen %>"
+                                    data-capacidad="<%= Array.isArray(c.detalles) ? c.detalles.join(' · ') : '' %>"
+                                    data-estado="<%= c.estado || 'Disponible' %>">
+                                    Ver Disponibilidad
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+
+        <div class="text-center mt-5">
+            <a href="/" class="btn btn-dark rounded-pill px-4">Volver al Inicio</a>
+        </div>
+    </main>
+
+    <!-- MODAL DE DISPONIBILIDAD Y RESERVA DE CABAÑAS -->
+    <div class="modal fade" id="modalDisponibilidad" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" style="color: #54311b;" id="tituloCabanaModal">Disponibilidad</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+
+                <form action="/carrito/agregar" method="POST" id="formAgregarCabana">
+                    <input type="hidden" name="id_item" id="inputIdCabana">
+                    <input type="hidden" name="tipo" value="hospedaje">
+                    <input type="hidden" name="nombre" id="inputNombreCabana">
+                    <input type="hidden" name="precio" id="inputPrecioCabana">
+                    <input type="hidden" name="imagen" id="inputImagenCabana">
+
+                    <div class="modal-body">
+                        <p class="text-muted small mb-2" id="detalleCabanaModal"></p>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-success" id="badgeEstadoCabana">Disponible</span>
+                            <span class="fw-bold text-success" id="precioCabanaModal">$ 30.000 / noche (sin alimentación)</span>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label for="fechaReservaCabana" class="form-label fw-semibold small">Fecha de ingreso</label>
+                                <input type="date" name="fecha_experiencia" class="form-control form-control-sm" id="fechaReservaCabana" min="<%= hoyIso %>" required>
+                            </div>
+                            <div class="col-5">
+                                <label for="cantidadNochesCabana" class="form-label fw-semibold small">Noches</label>
+                                <input type="number" name="cantidad" class="form-control form-control-sm" id="cantidadNochesCabana" min="1" max="15" step="1" value="1" required>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border small mb-0" id="mensajeDisponibilidad">
+                            Tarifa por noche sin alimentación. Elige una fecha de ingreso y la cantidad de noches para añadir al carrito.
+                        </div>
+                    </div>
+
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" id="btnAlternarEstado">
+                            Cambiar estado (demo)
+                        </button>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill" id="btnConfirmarConsulta">
+                                Verificar fecha
+                            </button>
+                            <button type="submit" class="btn btn-warning fw-bold text-dark btn-sm rounded-pill px-3" id="btnAgregarCarritoCabana">
+                                🛒 Agregar al Carrito
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensajito flotante de confirmación -->
+    <div id="mensajitoCarrito" class="position-fixed bottom-0 end-0 m-3 px-4 py-2 rounded-pill bg-success text-white fw-semibold shadow d-none" style="z-index: 1090;">
+        Agregado al carrito.
+    </div>
+
+    <%- include('Partials/footer') %>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modalEl = document.getElementById('modalDisponibilidad');
+            const tituloEl = document.getElementById('tituloCabanaModal');
+            const detalleEl = document.getElementById('detalleCabanaModal');
+            const badgeEl = document.getElementById('badgeEstadoCabana');
+            const precioModalEl = document.getElementById('precioCabanaModal');
+            const fechaEl = document.getElementById('fechaReservaCabana');
+            const nochesEl = document.getElementById('cantidadNochesCabana');
+            const mensajeEl = document.getElementById('mensajeDisponibilidad');
+            const btnAlternar = document.getElementById('btnAlternarEstado');
+            const btnConsultar = document.getElementById('btnConfirmarConsulta');
+            const btnAgregar = document.getElementById('btnAgregarCarritoCabana');
+            const formAgregar = document.getElementById('formAgregarCabana');
+            const mensajitoEl = document.getElementById('mensajitoCarrito');
+
+            const inputId = document.getElementById('inputIdCabana');
+            const inputNombre = document.getElementById('inputNombreCabana');
+            const inputPrecio = document.getElementById('inputPrecioCabana');
+            const inputImagen = document.getElementById('inputImagenCabana');
+
+            const fechaMinimaHoy = new Date().toISOString().split('T')[0];
+            let botonActivo = null;
+            let timeoutMensajito = null;
+
+            function mostrarMensajito(texto, esError = false) {
+                if (!mensajitoEl) return;
+                mensajitoEl.textContent = texto;
+                mensajitoEl.classList.remove('d-none', 'bg-success', 'bg-danger');
+                mensajitoEl.classList.add(esError ? 'bg-danger' : 'bg-success');
+                clearTimeout(timeoutMensajito);
+                timeoutMensajito = setTimeout(() => {
+                    mensajitoEl.classList.add('d-none');
+                }, 2800);
+            }
+
+            function actualizarContadorNavbar(totalItems) {
+                if (!Number.isFinite(Number(totalItems))) return;
+                document.querySelectorAll('.badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
+                    el.textContent = String(totalItems);
+                });
+            }
+
+            modalEl.addEventListener('show.bs.modal', (event) => {
+                botonActivo = event.relatedTarget;
+                if (!botonActivo) return;
+
+                const id = botonActivo.getAttribute('data-id') || 'cabana-1';
+                const nombre = botonActivo.getAttribute('data-cabana') || 'Cabaña';
+                const precio = Number(botonActivo.getAttribute('data-precio') || 30000);
+                const imagen = botonActivo.getAttribute('data-imagen') || '/img/logo_mamaluz.png';
+                const capacidad = botonActivo.getAttribute('data-capacidad') || '';
+                const estado = botonActivo.getAttribute('data-estado') || 'Disponible';
+
+                tituloEl.textContent = nombre;
+                detalleEl.textContent = capacidad;
+                precioModalEl.textContent = `$ ${precio.toLocaleString('es-CO')} / noche (sin alimentación)`;
+
+                inputId.value = id;
+                inputNombre.value = nombre;
+                inputPrecio.value = precio;
+                inputImagen.value = imagen;
+
+                nochesEl.value = 1;
+                fechaEl.value = '';
+                actualizarBadge(estado);
+                mensajeEl.className = 'alert alert-light border small mb-0';
+                mensajeEl.textContent = 'Tarifa por noche sin alimentación. Elige una fecha de ingreso y la cantidad de noches para añadir al carrito.';
+            });
+
+            function actualizarBadge(estado) {
+                badgeEl.textContent = estado;
+                const esDisponible = estado.toLowerCase() === 'disponible';
+                badgeEl.className = esDisponible ? 'badge bg-success' : 'badge bg-secondary';
+                btnAgregar.disabled = !esDisponible;
+            }
+
+            btnAlternar.addEventListener('click', () => {
+                if (!botonActivo) return;
+                const actual = botonActivo.getAttribute('data-estado') || 'Disponible';
+                const nuevoEstado = actual === 'Disponible' ? 'Reservada / No disponible' : 'Disponible';
+                botonActivo.setAttribute('data-estado', nuevoEstado);
+                actualizarBadge(nuevoEstado);
+            });
+
+            btnConsultar.addEventListener('click', () => {
+                const fecha = fechaEl.value;
+                const noches = Number(nochesEl.value || 1);
+                const precio = Number(inputPrecio.value || 30000);
+                const estado = botonActivo ? botonActivo.getAttribute('data-estado') : 'Disponible';
+
+                if (!fecha || fecha < fechaMinimaHoy) {
+                    mensajeEl.className = 'alert alert-warning border small mb-0';
+                    mensajeEl.textContent = 'Por favor selecciona una fecha de ingreso igual o posterior a hoy.';
+                    return;
+                }
+
+                const total = precio * noches;
+                mensajeEl.className = 'alert alert-light border small mb-0';
+                mensajeEl.textContent = `Fecha ${fecha} (${noches} noche${noches > 1 ? 's' : ''}, sin alimentación): estado "${estado}" · Total estimado: $ ${total.toLocaleString('es-CO')}.`;
+            });
+
+            formAgregar.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                if (formAgregar.dataset.enviando === 'true') {
+                    return;
+                }
+
+                const idItem = String(inputId.value || '').trim().slice(0, 50);
+                const nombre = String(inputNombre.value || 'Cabaña').trim();
+                const precio = Number(inputPrecio.value || 30000);
+                const imagen = String(inputImagen.value || '/img2/cabana_una.jpg').trim();
+                const cantidad = Number(nochesEl.value || 1);
+                const fechaExperiencia = String(fechaEl.value || '').trim();
+
+                if (!idItem || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > 15) {
+                    mensajeEl.className = 'alert alert-danger border small mb-0';
+                    mensajeEl.textContent = 'Selecciona una cantidad válida entre 1 y 15 noches.';
+                    mostrarMensajito('Cantidad de noches inválida.', true);
+                    return;
+                }
+
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaExperiencia) || fechaExperiencia < fechaMinimaHoy) {
+                    mensajeEl.className = 'alert alert-danger border small mb-0';
+                    mensajeEl.textContent = 'Por favor selecciona una fecha de ingreso igual o posterior a hoy.';
+                    mostrarMensajito('Selecciona una fecha válida.', true);
+                    return;
+                }
+
+                const datos = {
+                    id_item: idItem,
+                    id_productos: idItem,
+                    tipo: 'hospedaje',
+                    nombre,
+                    precio,
+                    imagen,
+                    cantidad,
+                    fecha: fechaExperiencia,
+                    fecha_experiencia: fechaExperiencia
+                };
+
+                const textoOriginal = btnAgregar.innerHTML;
+                formAgregar.dataset.enviando = 'true';
+                btnAgregar.disabled = true;
+                btnAgregar.innerHTML = 'Agregando...';
+
+                try {
+                    const respuesta = await fetch(formAgregar.action, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(datos)
+                    });
+
+                    const resultado = await respuesta.json().catch(() => ({}));
+                    if (!respuesta.ok || resultado.ok === false) {
+                        throw new Error(resultado.mensaje || 'No se pudo registrar la reserva de cabaña en el servidor.');
+                    }
+
+                    const precioUnitarioReal = Math.max(0, Number(resultado.precioUnitario || precio));
+                    const totalReserva = precioUnitarioReal * cantidad;
+
+                    actualizarContadorNavbar(resultado.totalItems);
+
+                    try {
+                        const carritoActual = JSON.parse(localStorage.getItem('carrito_mamaluz') || '[]');
+                        const existente = carritoActual.find(item => item.id_item === datos.id_item && item.fecha_experiencia === datos.fecha_experiencia);
+                        if (existente) {
+                            existente.cantidad += datos.cantidad;
+                        } else {
+                            carritoActual.push({ ...datos, precio: precioUnitarioReal });
+                        }
+                        localStorage.setItem('carrito_mamaluz', JSON.stringify(carritoActual));
+                    } catch (err) {}
+
+                    mensajeEl.className = 'alert alert-success border small mb-0';
+                    mensajeEl.textContent = `✅ Agregado: ${nombre} (${cantidad} noche${cantidad > 1 ? 's' : ''}, ingreso ${fechaExperiencia}) · $ ${totalReserva.toLocaleString('es-CO')}.`;
+                    mostrarMensajito('🛒 Cabaña agregada al carrito.');
+                } catch (err) {
+                    mensajeEl.className = 'alert alert-danger border small mb-0';
+                    mensajeEl.textContent = `❌ ${err.message || 'No se pudo agregar al carrito del servidor.'}`;
+                    mostrarMensajito(err.message || 'Error al agregar al carrito.', true);
+                } finally {
+                    formAgregar.dataset.enviando = 'false';
+                    btnAgregar.disabled = false;
+                    btnAgregar.innerHTML = textoOriginal;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

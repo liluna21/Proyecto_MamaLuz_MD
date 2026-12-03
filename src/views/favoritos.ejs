@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Mis Platos Favoritos - Comida Típica de Mamá Luz' %></title>
+    <%- include('Partials/head') %>
+</head>
+<body class="bg-light" style="padding-top: 85px;">
+    <%- include('Partials/navigation') %>
+    <% const perfilUsuario = (typeof usuario !== 'undefined' && usuario) ? usuario : {}; %>
+    <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
+    <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
+    <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
+    <% const listaFavoritos = (typeof favoritos !== 'undefined' && Array.isArray(favoritos)) ? favoritos : []; %>
+    <% const catalogoPlatos = (typeof productos !== 'undefined' && Array.isArray(productos)) ? productos : []; %>
+
+    <main class="container my-5">
+        <h2 class="text-dark fw-bold mb-1 text-center">⭐ Mis Platos Favoritos</h2>
+        <% if (nombreCliente) { %>
+            <p class="text-muted text-center small mb-4">Guardados en la cuenta de <strong><%= nombreCliente %></strong></p>
+        <% } else { %>
+            <p class="text-muted text-center small mb-4">Comida Típica de Mamá Luz</p>
+        <% } %>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div id="alertaFavoritos" class="alert alert-success text-center py-2 d-none" role="alert"></div>
+
+                <form id="formAgregarFavorito" class="card shadow-sm border-0 p-3 mb-4 bg-white">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-12 col-sm-5">
+                            <select id="selectPlatoCatalogo" class="form-select" aria-label="Seleccionar plato del menú">
+                                <option value="">-- Selecciona un plato del menú --</option>
+                                <% catalogoPlatos.forEach(prod => { %>
+                                    <option
+                                        value="<%= prod.nombre %>"
+                                        data-id="<%= prod.id_productos || prod.id || '' %>"
+                                        data-categoria="<%= prod.categoria || 'Fogón Tradicional' %>"
+                                        data-precio="<%= Number(prod.precio_venta || prod.precio || 0) %>"
+                                        data-imagen="<%= prod.imagen || '/img/logo_mamaluz.png' %>"
+                                    >
+                                        <%= prod.nombre %> ($<%= Number(prod.precio_venta || prod.precio || 0).toLocaleString('es-CO') %>)
+                                    </option>
+                                <% }) %>
+                                <option value="__MANUAL__">✍️ Otro plato (escribir manualmente)...</option>
+                            </select>
+                            <input
+                                type="text"
+                                id="inputNombreFavorito"
+                                class="form-control mt-2 d-none"
+                                placeholder="Nombre del plato (ej. Combo familiar del fogón)"
+                                aria-label="Nombre del plato favorito"
+                            >
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <select id="selectCategoriaFavorito" class="form-select" aria-label="Categoría del plato">
+                                <option value="Combos & Menús">Combos & Menús</option>
+                                <option value="Bebidas Calientes">Bebidas Calientes</option>
+                                <option value="Fogón Tradicional" selected>Fogón Tradicional</option>
+                                <option value="Amasijos">Amasijos</option>
+                                <option value="Adicionales">Adicionales</option>
+                                <option value="Postres & Dulces">Postres & Dulces</option>
+                                <option value="Bebidas Frías">Bebidas Frías</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-3">
+                            <input
+                                type="number"
+                                id="inputPrecioFavorito"
+                                class="form-control"
+                                placeholder="Precio ($)"
+                                min="0"
+                                step="100"
+                                aria-label="Precio del plato"
+                            >
+                        </div>
+                    </div>
+                    <div class="mt-2 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-warning btn-sm fw-bold rounded-pill px-4">
+                            + Agregar a Favoritos
+                        </button>
+                    </div>
+                </form>
+
+                <ul id="listaFavoritosRender" class="list-group shadow">
+                    <% if (listaFavoritos.length > 0) { %>
+                        <% listaFavoritos.forEach(plato => { %>
+                            <li
+                                class="list-group-item d-flex justify-content-between align-items-center p-3 gap-2"
+                                data-id="<%= plato.id_productos || plato.id || '' %>"
+                                data-nombre="<%= plato.nombre %>"
+                                data-categoria="<%= plato.categoria %>"
+                                data-precio="<%= Number(plato.precio_venta || plato.precio || 0) %>"
+                                data-imagen="<%= plato.imagen || '/img/logo_mamaluz.png' %>"
+                            >
+                                <div>
+                                    <h5 class="fw-bold mb-1"><%= plato.nombre %></h5>
+                                    <span class="badge bg-secondary"><%= plato.categoria %></span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                    <span class="text-success fw-bold fs-5 me-2">$<%= Number(plato.precio_venta || plato.precio || 0).toLocaleString('es-CO') %></span>
+                                    <a href="/menu?buscar=<%= encodeURIComponent(plato.nombre) %>" class="btn btn-sm btn-outline-warning rounded-pill">Pedir</a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill btn-quitar-favorito" title="Quitar de favoritos">&times;</button>
+                                </div>
+                            </li>
+                        <% }) %>
+                    <% } %>
+                </ul>
+
+                <p id="mensajeSinFavoritos" class="text-center text-muted mt-3 <%= listaFavoritos.length > 0 ? 'd-none' : '' %>">
+                    No tienes platos favoritos guardados todavía.
+                </p>
+
+                <div class="text-center mt-4 d-flex flex-wrap justify-content-center gap-2">
+                    <a href="/menu" class="btn btn-warning fw-bold rounded-pill px-4">Explorar Menú Completo</a>
+                    <a href="/carrito" class="btn btn-outline-dark rounded-pill px-3">Ver Mi Carrito</a>
+                    <button type="button" id="btnVaciarFavoritos" class="btn btn-outline-danger rounded-pill px-3">Vaciar Favoritos</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script id="datosSesionFavoritos" type="application/json">
+        <%- JSON.stringify({
+            idCliente: idClienteSesion,
+            correoSesion: correoSesion
+        }) %>
+    </script>
+
+    <script>
+        (function () {
+            const CLAVE_BASE_FAVORITOS = "favoritosMamaLuz";
+            const CLAVE_CARRITO = "carritoMamaLuz";
+
+            let sesionActual = { idCliente: "", correoSesion: "" };
+            try {
+                const rawSesion = document.getElementById("datosSesionFavoritos")?.textContent;
+                if (rawSesion) {
+                    sesionActual = Object.assign(sesionActual, JSON.parse(rawSesion));
+                }
+            } catch (e) {
+                // Usar claves por defecto si falla el parseo
+            }
+
+            function obtenerClaveFavoritosSesion() {
+                if (sesionActual.idCliente) return `${CLAVE_BASE_FAVORITOS}_id_${sesionActual.idCliente}`;
+                if (sesionActual.correoSesion) return `${CLAVE_BASE_FAVORITOS}_${sesionActual.correoSesion}`;
+                return CLAVE_BASE_FAVORITOS;
+            }
+
+            const CLAVE_FAVORITOS = obtenerClaveFavoritosSesion();
+
+            const CATALOGO_RESPALDO = [
+                // Combos & Menús
+                {
+                    id_productos: 1,
+                    nombre: "Plato Ejecutivo de Páramo (Sango o Mote + Carne Frita/Sudada con Papa Sancochada/Sudada + Porción de arroz + Bebida)",
+                    categoria: "Combos & Menús",
+                    precio: 16000,
+                    imagen: "/img/plato_ejecutivo.jpg"
+                },
+                {
+                    id_productos: 2,
+                    nombre: "Combo Familiar del Fogón (3 Caldos Paramunos + 3 Porciones de arroz + Oyucos + Papa Frita + 3 Bebidas)",
+                    categoria: "Combos & Menús",
+                    precio: 42000,
+                    imagen: "/img/combo_familiar.jpg"
+                },
+                {
+                    id_productos: 3,
+                    nombre: "Pescado Campesino Páramo (1 Trucha arcoiris frita + 1 Porcion de arroz + Papa Sancochada + 1 Bebida + Ensalada)",
+                    categoria: "Combos & Menús",
+                    precio: 20000,
+                    imagen: "/img/trucha_frita.jpg"
+                },
+                // Bebidas Calientes
+                {
+                    id_productos: 4,
+                    nombre: "Café de Origen de Montaña + Pan de Maíz Tradicional",
+                    categoria: "Bebidas Calientes",
+                    precio: 8000,
+                    imagen: "/img/cafe_origen.jpg"
+                },
+                {
+                    id_productos: 5,
+                    nombre: "Agua de Panela Caliente de Páramo con Queso Campesino",
+                    categoria: "Bebidas Calientes",
+                    precio: 8500,
+                    imagen: "/img/agua_panela.jpg"
+                },
+                // Fogón Tradicional
+                {
+                    id_productos: 6,
+                    nombre: "Sango de Páramo con Papa Guata, Papa Amarilla, Habas, Coles, Hoyucos y Carne de Res",
+                    categoria: "Fogón Tradicional",
+                    precio: 12500,
+                    imagen: "/img/sango.jpg"
+                },
+                {
+                    id_productos: 7,
+                    nombre: "Plato de Mote Tradicional con Papa Guata, Papa Amarilla y Carne de Cerdo",
+                    categoria: "Fogón Tradicional",
+                    precio: 10000,
+                    imagen: "/img/mote.jpg"
+                },
+                {
+                    id_productos: 8,
+                    nombre: "Caldo Páramuno de Papa Guata Colorada, Cebolla y Gallina Criolla",
+                    categoria: "Fogón Tradicional",
+                    precio: 11000,
+                    imagen: "/img/caldo_paramuno.jpg"
+                },
+                // Amasijos
+                {
+                    id_productos: 9,
+                    nombre: "Pan de Maíz Tradicional de Fogón (x2)",
+                    categoria: "Amasijos",
+                    precio: 4500,
+                    imagen: "/img/pan_maiz.jpg"
+                },
+                {
+                    id_productos: 10,
+                    nombre: "Masa de Maíz Asada con Cuajada Fresca (x2)",
+                    categoria: "Amasijos",
+                    precio: 4000,
+                    imagen: "/img/masa_maiz.jpg"
+                },
+                {
+                    id_productos: 11,
+                    nombre: "Hojaldra (x2)",
+                    categoria: "Amasijos",
+                    precio: 4000,
+                    imagen: "/img/hojaldra.jpg"
+                },
+                {
+                    id_productos: 12,
+                    nombre: "2 Pandebonos y 2 Almojábanas de la Casa",
+                    categoria: "Amasijos",
+                    precio: 6500,
+                    imagen: "/img/pandebonos_almojabanas.jpg"
+                },
+                {
+                    id_productos: 13,
+                    nombre: "Empanadas de Pipián Payanesas con Ají de Maní (x7)",
+                    categoria: "Amasijos",
+                    precio: 6000,
+                    imagen: "/img/empanadas_pipian.jpg"
+                },
+                // Adicionales
+                {
+                    id_productos: 14,
+                    nombre: "Porción Extra de Cuajada Fresca o Queso Campesino",
+                    categoria: "Adicionales",
+                    precio: 3500,
+                    imagen: "/img/cuajada.jpg"
+                },
+                {
+                    id_productos: 15,
+                    nombre: "Porción de Ají de Maní Artesanal",
+                    categoria: "Adicionales",
+                    precio: 1500,
+                    imagen: "/img/aji_mani.jpg"
+                },
+                // Postres & Dulces
+                {
+                    id_productos: 16,
+                    nombre: "Mermelada de Mortiño",
+                    categoria: "Postres & Dulces",
+                    precio: 7000,
+                    imagen: "/img/dulce_mortino.jpg"
+                },
+                {
+                    id_productos: 17,
+                    nombre: "Mermelada de Fresa",
+                    categoria: "Postres & Dulces",
+                    precio: 7000,
+                    imagen: "/img/dulce_fresa.jpg"
+                },
+                {
+                    id_productos: 18,
+                    nombre: "Torta Casera Artesanal de la Abuela",
+                    categoria: "Postres & Dulces",
+                    precio: 7500,
+                    imagen: "/img/torta_abuela.jpg"
+                },
+                {
+                    id_productos: 19,
+                    nombre: "Manjar Blanco (x1)",
+                    categoria: "Postres & Dulces",
+                    precio: 15000,
+                    imagen: "/img/manjar_blanco.jpg"
+                },
+                // Bebidas Frías
+                {
+                    id_productos: 20,
+                    nombre: "Helado Artesanal de Paila de Mortiño o Fresa",
+                    categoria: "Bebidas Frías",
+                    precio: 6500,
+                    imagen: "/img/helado_paila.jpg"
+                },
+                {
+                    id_productos: 21,
+                    nombre: "Sorbete Frío de Fresa/Mortiño Cosechada con Leche Fresca",
+                    categoria: "Bebidas Frías",
+                    precio: 7000,
+                    imagen: "/img/sorbete.jpg"
+                },
+                {
+                    id_productos: 22,
+                    nombre: "Jugo Frío de Mortiño o Fresa",
+                    categoria: "Bebidas Frías",
+                    precio: 6000,
+                    imagen: "/img/jugo.jpg"
+                }
+            ];
+
+            const FAVORITOS_INICIALES = [
+                {
+                    id_productos: 6,
+                    nombre: "Sango de Páramo con Papa Guata, Papa Amarilla, Habas, Coles, Hoyucos y Carne de Res",
+                    categoria: "Fogón Tradicional",
+                    precio: 12500,
+                    imagen: "/img/sango.jpg"
+                },
+                {
+                    id_productos: 4,
+                    nombre: "Café de Origen de Montaña + Pan de Maíz Tradicional",
+                    categoria: "Bebidas Calientes",
+                    precio: 8000,
+                    imagen: "/img/cafe_origen.jpg"
+                }
+            ];
+
+            const formAgregar = document.getElementById("formAgregarFavorito");
+            const selectCatalogo = document.getElementById("selectPlatoCatalogo");
+            const inputNombre = document.getElementById("inputNombreFavorito");
+            const selectCategoria = document.getElementById("selectCategoriaFavorito");
+            const inputPrecio = document.getElementById("inputPrecioFavorito");
+            const listaEl = document.getElementById("listaFavoritosRender");
+            const mensajeVacio = document.getElementById("mensajeSinFavoritos");
+            const btnVaciar = document.getElementById("btnVaciarFavoritos");
+            const alertaFav = document.getElementById("alertaFavoritos");
+
+            let temporizadorAlerta = null;
+
+            function mostrarAlerta(texto, tipo = "success") {
+                if (!alertaFav) return;
+                alertaFav.className = `alert alert-${tipo} text-center py-2`;
+                alertaFav.textContent = texto;
+                alertaFav.classList.remove("d-none");
+
+                if (temporizadorAlerta) clearTimeout(temporizadorAlerta);
+                temporizadorAlerta = setTimeout(() => {
+                    alertaFav.classList.add("d-none");
+                }, 3000);
+            }
+
+            function formatearPrecioCOP(valor) {
+                return "$" + Number(valor || 0).toLocaleString("es-CO");
+            }
+
+            function poblarCatalogoSelect() {
+                if (!selectCatalogo) return;
+                const opcionManual = selectCatalogo.querySelector('option[value="__MANUAL__"]');
+                const existentes = new Set(
+                    Array.from(selectCatalogo.options)
+                        .map((opt) => (opt.value || "").trim().toLowerCase())
+                        .filter((val) => val && val !== "__manual__")
+                );
+
+                CATALOGO_RESPALDO.forEach((plato) => {
+                    const clave = plato.nombre.trim().toLowerCase();
+                    if (!existentes.has(clave)) {
+                        const opt = document.createElement("option");
+                        opt.value = plato.nombre;
+                        opt.dataset.id = String(plato.id_productos || "");
+                        opt.dataset.categoria = plato.categoria;
+                        opt.dataset.precio = String(plato.precio);
+                        opt.dataset.imagen = plato.imagen || "/img/logo_mamaluz.png";
+                        opt.textContent = `${plato.nombre} (${formatearPrecioCOP(plato.precio)})`;
+                        selectCatalogo.insertBefore(opt, opcionManual || null);
+                        existentes.add(clave);
+                    }
+                });
+            }
+
+            selectCatalogo?.addEventListener("change", () => {
+                const valor = selectCatalogo.value;
+                if (valor === "__MANUAL__") {
+                    inputNombre?.classList.remove("d-none");
+                    if (inputNombre) {
+                        inputNombre.value = "";
+                        inputNombre.focus();
+                    }
+                    if (inputPrecio) inputPrecio.value = "";
+                    return;
+                }
+
+                inputNombre?.classList.add("d-none");
+                if (!valor) return;
+
+                const opcionSeleccionada = selectCatalogo.selectedOptions[0];
+                const cat = opcionSeleccionada?.dataset?.categoria;
+                const precio = opcionSeleccionada?.dataset?.precio;
+
+                if (inputNombre) inputNombre.value = valor;
+                if (cat && selectCategoria) {
+                    const existeCat = Array.from(selectCategoria.options).some((o) => o.value === cat);
+                    selectCategoria.value = existeCat ? cat : "Fogón Tradicional";
+                }
+                if (precio !== undefined && inputPrecio) {
+                    inputPrecio.value = Number(precio || 0);
+                }
+            });
+
+            function obtenerFavoritos() {
+                try {
+                    const crudo = localStorage.getItem(CLAVE_FAVORITOS);
+                    if (crudo !== null) {
+                        const parseado = JSON.parse(crudo);
+                        if (Array.isArray(parseado)) {
+                            return parseado;
+                        }
+                    }
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+
+                const desdeServidor = Array.from(listaEl?.querySelectorAll("li[data-nombre]") || []).map((li) => ({
+                    id_productos: Number(li.getAttribute("data-id") || 0) || null,
+                    nombre: li.getAttribute("data-nombre") || "",
+                    categoria: li.getAttribute("data-categoria") || "Fogón Tradicional",
+                    precio: Number(li.getAttribute("data-precio") || 0),
+                    imagen: li.getAttribute("data-imagen") || "/img/logo_mamaluz.png"
+                })).filter((item) => item.nombre);
+
+                const base = desdeServidor.length > 0 ? desdeServidor : FAVORITOS_INICIALES.slice();
+                guardarFavoritos(base);
+                return base;
+            }
+
+            async function sincronizarFavoritosServidor(items) {
+                try {
+                    await fetch("/favoritos/sincronizar", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            id_cliente: sesionActual.idCliente || null,
+                            favoritos: items
+                        })
+                    });
+                } catch (e) {
+                    // Mantener funcionamiento local si el endpoint aún no existe
+                }
+            }
+
+            function guardarFavoritos(items) {
+                try {
+                    localStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(items));
+                } catch (e) {
+                    // Ignorar errores de almacenamiento
+                }
+                sincronizarFavoritosServidor(items);
+            }
+
+            function agregarPlatoAlCarrito(plato) {
+                try {
+                    const carritoActual = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
+                    const lista = Array.isArray(carritoActual) ? carritoActual : [];
+                    const idxExistente = lista.findIndex(
+                        (item) => (item.nombre || "").trim().toLowerCase() === plato.nombre.trim().toLowerCase()
+                    );
+
+                    if (idxExistente >= 0) {
+                        lista[idxExistente].cantidad = Number(lista[idxExistente].cantidad || 1) + 1;
+                    } else {
+                        lista.push({
+                            id_productos: plato.id_productos || null,
+                            nombre: plato.nombre,
+                            categoria: plato.categoria || "Fogón Tradicional",
+                            precio: Number(plato.precio || 0),
+                            cantidad: 1,
+                            imagen: plato.imagen || "/img/logo_mamaluz.png"
+                        });
+                    }
+
+                    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lista));
+                    window.dispatchEvent(new Event("storage"));
+                    mostrarAlerta(`✅ "${plato.nombre}" se agregó a tu carrito.`);
+                } catch (e) {
+                    window.location.href = `/menu?buscar=${encodeURIComponent(plato.nombre)}`;
+                }
+            }
+
+            function renderizarFavoritos(items) {
+                if (!listaEl) return;
+                listaEl.innerHTML = "";
+
+                if (!Array.isArray(items) || items.length === 0) {
+                    mensajeVacio?.classList.remove("d-none");
+                    return;
+                }
+
+                mensajeVacio?.classList.add("d-none");
+
+                items.forEach((plato, indice) => {
+                    const li = document.createElement("li");
+                    li.className = "list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center p-3 gap-2";
+
+                    const info = document.createElement("div");
+                    const h5 = document.createElement("h5");
+                    h5.className = "fw-bold mb-1";
+                    h5.textContent = plato.nombre;
+
+                    const badge = document.createElement("span");
+                    badge.className = "badge bg-secondary";
+                    badge.textContent = plato.categoria || "Fogón Tradicional";
+
+                    info.appendChild(h5);
+                    info.appendChild(badge);
+
+                    const acciones = document.createElement("div");
+                    acciones.className = "d-flex align-items-center gap-2 flex-shrink-0 mt-2 mt-sm-0";
+
+                    const precioSpan = document.createElement("span");
+                    precioSpan.className = "text-success fw-bold fs-5 me-1";
+                    precioSpan.textContent = formatearPrecioCOP(plato.precio);
+
+                    const btnAgregarCarrito = document.createElement("button");
+                    btnAgregarCarrito.type = "button";
+                    btnAgregarCarrito.className = "btn btn-sm btn-warning fw-bold rounded-pill px-3";
+                    btnAgregarCarrito.textContent = "+ Carrito";
+                    btnAgregarCarrito.addEventListener("click", () => agregarPlatoAlCarrito(plato));
+
+                    const enlacePedir = document.createElement("a");
+                    enlacePedir.href = `/menu?buscar=${encodeURIComponent(plato.nombre)}`;
+                    enlacePedir.className = "btn btn-sm btn-outline-secondary rounded-pill";
+                    enlacePedir.textContent = "Ver en menú";
+
+                    const btnQuitar = document.createElement("button");
+                    btnQuitar.type = "button";
+                    btnQuitar.className = "btn btn-sm btn-outline-danger rounded-pill btn-quitar-favorito";
+                    btnQuitar.title = "Quitar de favoritos";
+                    btnQuitar.setAttribute("aria-label", `Quitar ${plato.nombre} de favoritos`);
+                    btnQuitar.innerHTML = "&times;";
+
+                    btnQuitar.addEventListener("click", () => {
+                        const actualizados = obtenerFavoritos().filter((_, idx) => idx !== indice);
+                        guardarFavoritos(actualizados);
+                        renderizarFavoritos(actualizados);
+                        mostrarAlerta("Plato eliminado de tus favoritos.", "secondary");
+                    });
+
+                    acciones.appendChild(precioSpan);
+                    acciones.appendChild(btnAgregarCarrito);
+                    acciones.appendChild(enlacePedir);
+                    acciones.appendChild(btnQuitar);
+
+                    li.appendChild(info);
+                    li.appendChild(acciones);
+                    listaEl.appendChild(li);
+                });
+            }
+
+            formAgregar?.addEventListener("submit", (e) => {
+                e.preventDefault();
+                const seleccion = selectCatalogo?.value || "";
+                const opcionSeleccionada = selectCatalogo?.selectedOptions?.[0];
+                const nombre = (
+                    seleccion && seleccion !== "__MANUAL__"
+                        ? seleccion
+                        : (inputNombre?.value || "")
+                ).trim();
+                const categoria = (selectCategoria?.value || "Fogón Tradicional").trim();
+                const precio = Number(inputPrecio?.value || 0);
+                const idProducto = Number(opcionSeleccionada?.dataset?.id || 0) || null;
+                const imagenProducto = opcionSeleccionada?.dataset?.imagen || "/img/logo_mamaluz.png";
+
+                if (!nombre) {
+                    if (seleccion === "__MANUAL__") {
+                        inputNombre?.focus();
+                    } else {
+                        selectCatalogo?.focus();
+                    }
+                    return;
+                }
+
+                const actuales = obtenerFavoritos();
+                const sinDuplicado = actuales.filter(
+                    (item) => item.nombre.toLowerCase() !== nombre.toLowerCase()
+                );
+                const actualizados = [{
+                    id_productos: idProducto,
+                    nombre,
+                    categoria,
+                    precio: precio >= 0 ? precio : 0,
+                    imagen: imagenProducto
+                }, ...sinDuplicado];
+
+                guardarFavoritos(actualizados);
+                renderizarFavoritos(actualizados);
+                mostrarAlerta(`⭐ "${nombre}" guardado en tus platos favoritos.`);
+
+                if (selectCatalogo) selectCatalogo.value = "";
+                if (inputNombre) {
+                    inputNombre.value = "";
+                    inputNombre.classList.add("d-none");
+                }
+                if (inputPrecio) inputPrecio.value = "";
+                selectCatalogo?.focus();
+            });
+
+            btnVaciar?.addEventListener("click", () => {
+                guardarFavoritos([]);
+                renderizarFavoritos([]);
+                mostrarAlerta("Se vació tu lista de favoritos.", "secondary");
+            });
+
+            poblarCatalogoSelect();
+            renderizarFavoritos(obtenerFavoritos());
+        })();
+    </script>
+
+    <%- include('Partials/footer') %>
+</body>
+</html>

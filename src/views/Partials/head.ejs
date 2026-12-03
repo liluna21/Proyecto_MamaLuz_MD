@@ -1,0 +1,97 @@
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= typeof etiqueta !== 'undefined' ? etiqueta : 'Comida Típica de Mamá Luz' %></title>
+
+<!-- FAVICON CON EL LOGO DEL RESTAURANTE -->
+<link rel="icon" type="image/jpeg" href="/img/logo_mamaluz.png">
+
+<!-- BOOTSTRAPS 5 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+
+
+
+
+<!-- CSS PERSONALIZADO -->
+
+<link rel="stylesheet" href="/css/stilos.css?v=1.1">
+
+<style>
+  /* Accesibilidad y contraste global en modo nocturno para botones secundarios y controles */
+  html.modo-nocturno-contraste .btn-outline-dark,
+  body.modo-nocturno-contraste .btn-outline-dark {
+    color: #f8f9fa !important;
+    border-color: #f8f9fa !important;
+    background-color: transparent !important;
+  }
+  html.modo-nocturno-contraste .btn-outline-dark:hover,
+  body.modo-nocturno-contraste .btn-outline-dark:hover {
+    background-color: #d99b26 !important;
+    border-color: #d99b26 !important;
+    color: #212529 !important;
+  }
+</style>
+
+<script id="datosTemaSesion" type="application/json">
+  <%- JSON.stringify((typeof usuario !== 'undefined' && usuario) ? {
+    id: usuario.id_cliente || usuario.id || '',
+    correo: String(usuario.correo || usuario.usuario || '').trim().toLowerCase(),
+    modoOscuro: Boolean(usuario.config && (usuario.config.modoOscuro || usuario.config.altoContraste))
+  } : null) %>
+</script>
+
+<script>
+  (function () {
+    let usrSesion = null;
+    try {
+      const nodoSesion = document.getElementById("datosTemaSesion");
+      if (nodoSesion && nodoSesion.textContent) {
+        usrSesion = JSON.parse(nodoSesion.textContent);
+      }
+    } catch (e) {
+      usrSesion = null;
+    }
+
+    function aplicarTemaNocturno(activo) {
+      const habilitado = Boolean(activo);
+      document.documentElement.classList.toggle("modo-nocturno-contraste", habilitado);
+      if (document.body) {
+        document.body.classList.toggle("modo-nocturno-contraste", habilitado);
+      } else {
+        window.addEventListener("DOMContentLoaded", function () {
+          document.body.classList.toggle("modo-nocturno-contraste", habilitado);
+        });
+      }
+    }
+
+    try {
+      let claveEspecifica = null;
+      if (usrSesion) {
+        if (usrSesion.id) {
+          claveEspecifica = `preferenciasCuentaMamaLuz_id_${usrSesion.id}`;
+        } else if (usrSesion.correo) {
+          claveEspecifica = `preferenciasCuentaMamaLuz_${usrSesion.correo}`;
+        }
+      }
+
+      const rawEspecifica = claveEspecifica ? localStorage.getItem(claveEspecifica) : null;
+      const guardadas = rawEspecifica ? JSON.parse(rawEspecifica) : null;
+
+      let activarNocturno = false;
+      if (usrSesion) {
+        // Priorizar la preferencia guardada para la cuenta autenticada o su configuración en sesión
+        activarNocturno = (guardadas && typeof guardadas === "object")
+          ? Boolean(guardadas.modoOscuro || guardadas.altoContraste)
+          : Boolean(usrSesion.modoOscuro);
+      } else {
+        // En sesiones públicas (sin usuario autenticado), usar respaldo general si existe
+        const rawGeneral = localStorage.getItem("preferenciasCuenta");
+        const guardadasGeneral = rawGeneral ? JSON.parse(rawGeneral) : null;
+        activarNocturno = Boolean(guardadasGeneral && (guardadasGeneral.modoOscuro || guardadasGeneral.altoContraste));
+      }
+
+      aplicarTemaNocturno(activarNocturno);
+    } catch (e) {
+      aplicarTemaNocturno(Boolean(usrSesion && usrSesion.modoOscuro));
+    }
+  })();
+</script>
