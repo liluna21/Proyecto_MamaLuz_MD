@@ -128,7 +128,7 @@
                             </button>
                         </div>
                         <div id="estadoCuponCarrito" class="form-text mt-2 small text-muted">
-                            Aplica un cupón disponible para ver el ajuste en tu total.
+                            <strong>PARAMO15:</strong> 15% de descuento en pedidos desde $30.000. &nbsp;|&nbsp; <strong>FOGONGRATIS:</strong> domicilio gratis ($0) en Popayán.
                         </div>
                     </div>
 
@@ -141,7 +141,7 @@
                         </div>
                         <div class="text-md-end">
                             <div id="filaDescuentoCarrito" class="small text-success fw-semibold d-none">
-                                Descuento / Beneficio (<span id="etiquetaCuponAplicado"></span>): -<span id="montoDescuentoCarrito">$0</span>
+                                Descuento / Beneficio (<span id="etiquetaCuponAplicado"></span>): <span id="montoDescuentoCarrito">-$0</span>
                             </div>
                             <div class="fs-5 fw-bold text-dark">
                                 Total a Pagar: <span id="totalPagarCarrito" class="text-success fs-4 ms-2">$<%= totalBaseNumerico.toLocaleString('es-CO') %></span>
@@ -340,12 +340,19 @@
                 tipo: "envio",
                 valor: 0,
                 minimo: 0,
-                mensaje: "Beneficio de domicilio gratis en Popayán aplicado al pedido."
+                mensaje: "Domicilio gratis ($0) en Popayán aplicado al pedido."
             }
         };
 
+        let cuponActivoActual = "";
+
         function formatearMonedaCOP(valor) {
             return "$" + Math.max(0, Math.round(Number(valor || 0))).toLocaleString("es-CO");
+        }
+
+        function esModalidadDomicilioActiva() {
+            const radioDom = document.getElementById("opcionDomicilio");
+            return Boolean(radioDom && radioDom.checked);
         }
 
         function evaluarCupon(codigoRaw) {
@@ -359,6 +366,8 @@
             const totalPagarEl = document.getElementById("totalPagarCarrito");
             const campoCupon = document.getElementById("campoCuponAplicado");
 
+            cuponActivoActual = codigo;
+
             if (!codigo) {
                 if (filaDescuento) filaDescuento.classList.add("d-none");
                 if (btnRemover) btnRemover.classList.add("d-none");
@@ -366,7 +375,7 @@
                 if (campoCupon) campoCupon.value = "";
                 if (estadoEl) {
                     estadoEl.className = "form-text mt-2 small text-muted";
-                    estadoEl.textContent = "Aplica un cupón disponible para ver el ajuste en tu total.";
+                    estadoEl.innerHTML = "<strong>PARAMO15:</strong> 15% de descuento en pedidos desde $30.000. &nbsp;|&nbsp; <strong>FOGONGRATIS:</strong> domicilio gratis ($0) en Popayán.";
                 }
                 return;
             }
@@ -407,13 +416,22 @@
             if (btnRemover) btnRemover.classList.remove("d-none");
             if (filaDescuento) filaDescuento.classList.remove("d-none");
             if (etiquetaCupon) etiquetaCupon.textContent = codigo;
-            if (montoDescuentoEl) montoDescuentoEl.textContent = formatearMonedaCOP(descuento);
+            if (montoDescuentoEl) {
+                montoDescuentoEl.textContent = configCupon.tipo === "envio"
+                    ? "Envío Gratis ($0)"
+                    : `-${formatearMonedaCOP(descuento)}`;
+            }
             if (totalPagarEl) totalPagarEl.textContent = formatearMonedaCOP(totalFinal);
             if (campoCupon) campoCupon.value = codigo;
 
             if (estadoEl) {
-                estadoEl.className = "form-text mt-2 small text-success fw-semibold";
-                estadoEl.textContent = `✓ Cupón ${codigo} activo: ${configCupon.mensaje}`;
+                if (configCupon.tipo === "envio" && !esModalidadDomicilioActiva()) {
+                    estadoEl.className = "form-text mt-2 small text-info fw-semibold";
+                    estadoEl.textContent = `✓ Cupón ${codigo} listo: selecciona "Domicilio" para aplicar el envío gratis ($0) en Popayán.`;
+                } else {
+                    estadoEl.className = "form-text mt-2 small text-success fw-semibold";
+                    estadoEl.textContent = `✓ Cupón ${codigo} activo: ${configCupon.mensaje}`;
+                }
             }
 
             try {
@@ -472,6 +490,10 @@
                 if (inputHora) inputHora.required = true;
                 if (inputNombreRecoge) inputNombreRecoge.required = true;
                 if (inputTelefonoLlevar) inputTelefonoLlevar.required = true;
+            }
+
+            if (cuponActivoActual) {
+                evaluarCupon(cuponActivoActual);
             }
         }
 

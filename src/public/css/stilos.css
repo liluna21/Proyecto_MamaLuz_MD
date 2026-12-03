@@ -9,6 +9,31 @@ nav.navbar-dark {
   background-color: #6d4127 !important; 
 }
 
+/* Contraste y espaciado en barra de navegación superior */
+.navbar .navbar-brand,
+.navbar .nav-link,
+nav.navbar-dark .navbar-brand,
+nav.navbar-dark .nav-link {
+  color: #fff8ee !important;
+  white-space: nowrap;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus,
+.navbar .nav-link.active,
+nav.navbar-dark .nav-link:hover,
+nav.navbar-dark .nav-link:focus,
+nav.navbar-dark .nav-link.active {
+  color: #f3c65f !important;
+}
+
+@media (min-width: 1400px) {
+  .navbar .navbar-nav {
+    gap: 0.25rem 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
 
 h1, .display-1, .display-2, .display-3, .display-4, .display-5 {
   color: #54311b !important;
@@ -375,6 +400,22 @@ nav form {
     align-items: center !important;
 }
 
+/* Mantiene buen contraste en enlaces de navegación incluso en vistas largas o con sesión iniciada */
+.navbar .nav-link,
+header.navbar .nav-link {
+    color: #fff8ee !important;
+    opacity: 1 !important;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus,
+.navbar .nav-link.active,
+header.navbar .nav-link:hover,
+header.navbar .nav-link:focus,
+header.navbar .nav-link.active {
+    color: #ffd98e !important;
+}
+
 /* ========================================================================== */
 /* DISEÑO RESPONSIVO (MÓVILES Y TABLETAS - PANTALLAS MENORES A 768px)          */
 /* ========================================================================== */
@@ -464,5 +505,40 @@ nav form {
     /* 6. Barra de navegación superior respetando el colapso de Bootstrap */
     nav .navbar-nav {
         text-align: center;
+    }
+}
+
+/* ========================================================================== */
+/* IMPRESIÓN LIMPIA DE COMPROBANTES Y ÓRDENES                                 */
+/* ========================================================================== */
+@media print {
+    @page {
+        margin: 10mm;
+    }
+
+    .navbar,
+    header.navbar,
+    nav,
+    .btn-chat-flotante,
+    .whatsapp-float,
+    .chat-float,
+    [class*="flotante"],
+    [class*="floating"],
+    button,
+    .no-print {
+        display: none !important;
+    }
+
+    body,
+    body.modo-nocturno-contraste {
+        background: #ffffff !important;
+        color: #212529 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 }

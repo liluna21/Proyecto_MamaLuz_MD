@@ -14,7 +14,7 @@
 
 <!-- CSS PERSONALIZADO -->
 
-<link rel="stylesheet" href="/css/stilos.css?v=1.1">
+<link rel="stylesheet" href="/css/stilos.css?v=1.2">
 
 <style>
   /* Accesibilidad y contraste global en modo nocturno para botones secundarios y controles */
@@ -29,6 +29,40 @@
     background-color: #d99b26 !important;
     border-color: #d99b26 !important;
     color: #212529 !important;
+  }
+
+  /* Impresión limpia de comprobantes y vistas generales */
+  @media print {
+    @page {
+      margin: 10mm;
+    }
+
+    .navbar,
+    header.navbar,
+    nav,
+    .btn-chat-flotante,
+    .whatsapp-float,
+    .chat-float,
+    [class*="flotante"],
+    [class*="floating"],
+    button,
+    .no-print {
+      display: none !important;
+    }
+
+    html.modo-nocturno-contraste,
+    body,
+    body.modo-nocturno-contraste {
+      background: #ffffff !important;
+      color: #212529 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    footer {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
   }
 </style>
 

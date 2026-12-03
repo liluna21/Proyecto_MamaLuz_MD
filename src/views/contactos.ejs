@@ -14,10 +14,13 @@
 
     <%
         const usrContacto = (typeof usuario !== 'undefined' && usuario && typeof usuario === 'object') ? usuario : {};
-        const nombrePrellenado = usrContacto.nombreCompleto || usrContacto.nombre || '';
-        const correoPrellenado = usrContacto.correo || usrContacto.email || (String(usrContacto.usuario || '').includes('@') ? usrContacto.usuario : '');
-        const telefonoPrellenado = usrContacto.telefono || '';
-        const ubicacionPrellenada = usrContacto.direccionPredeterminada || usrContacto.direccion || usrContacto.mapsPredeterminado || '';
+        const datosPrevios = (typeof datosForm !== 'undefined' && datosForm && typeof datosForm === 'object') ? datosForm : {};
+        const nombrePrellenado = datosPrevios.nombre || usrContacto.nombreCompleto || usrContacto.nombre || '';
+        const correoPrellenado = datosPrevios.correo || usrContacto.correo || usrContacto.email || (String(usrContacto.usuario || '').includes('@') ? usrContacto.usuario : '');
+        const telefonoPrellenado = datosPrevios.telefono || usrContacto.telefono || '';
+        const asuntoPrellenado = datosPrevios.asunto || '';
+        const ubicacionPrellenada = datosPrevios.ubicacionEntrega || usrContacto.direccionPredeterminada || usrContacto.direccion || usrContacto.mapsPredeterminado || '';
+        const mensajePrellenado = datosPrevios.mensajeContacto || '';
     %>
 
     <!-- Se ajustan los márgenes y contenedores para evitar recortes de pantalla en móviles -->
@@ -59,7 +62,7 @@
             <% } %>
 
             <!-- FORMULARIO DE CONTACTO -->
-            <form action="/contactos" method="POST" enctype="multipart/form-data" id="formContacto" class="text-start">
+            <form action="/contactos" method="POST" enctype="multipart/form-data" id="formContacto" class="text-start" novalidate>
                 
                 <!-- Campo: Nombre -->
                 <div class="mb-3">
@@ -80,7 +83,7 @@
                 <!-- CAMPO NUEVO: TELÉFONO (OPCIONAL) -->
                 <div class="mb-3">
                     <label for="telefono" class="form-label fw-bold small text-white mb-1">
-                        Teléfono / Celular <span class="text-warning fw-bold">(*)</span>
+                        Teléfono / Celular <span class="text-white-50 fw-normal">(Opcional)</span>
                     </label>
                     <input type="tel" class="form-control" id="telefono" name="telefono" value="<%= telefonoPrellenado %>" placeholder="Ej: 3105000000" maxlength="20" pattern="[0-9+\s-]{7,20}">
                 </div>
@@ -90,7 +93,7 @@
                     <label for="asunto" class="form-label fw-bold small text-white mb-1">
                         Asunto <span class="text-warning fw-bold">(*)</span>
                     </label>
-                    <input type="text" class="form-control" id="asunto" name="asunto" placeholder="Asunto del mensaje o solicitud" maxlength="150" required>
+                    <input type="text" class="form-control" id="asunto" name="asunto" value="<%= asuntoPrellenado %>" placeholder="Asunto del mensaje o solicitud" maxlength="150" required>
                 </div>
 
                 <!-- CAMPO: UBICACIÓN / DIRECCIÓN DE ENTREGA CON BOTÓN GPS -->
@@ -113,9 +116,9 @@
                         <label for="mensajeContacto" class="form-label fw-bold small text-white mb-0">
                             Mensaje <span class="text-warning fw-bold">(*)</span>
                         </label>
-                        <span id="contadorMensaje" class="fw-bold text-warning" style="font-size: 0.8rem;">0 / 500 caracteres</span>
+                        <span id="contadorMensaje" class="fw-bold text-warning" style="font-size: 0.8rem;"><%= mensajePrellenado.length %> / 500 caracteres</span>
                     </div>
-                    <textarea class="form-control" id="mensajeContacto" name="mensajeContacto" rows="3" placeholder="Por favor escriba su mensaje, duda o solicitud de pedido" maxlength="500" required></textarea>
+                    <textarea class="form-control" id="mensajeContacto" name="mensajeContacto" rows="3" placeholder="Por favor escriba su mensaje, duda o solicitud de pedido" maxlength="500" required><%= mensajePrellenado %></textarea>
                 </div>
 
                 <!-- Campo: Adjuntar Foto -->
@@ -153,12 +156,15 @@
         const formContacto = document.getElementById('formContacto');
         const btnEnviarContacto = document.getElementById('btnEnviarContacto');
 
-        textareaMensaje?.addEventListener('input', function() {
-            const longitudActual = this.value.length;
-            if (contadorDisplay) {
-                contadorDisplay.textContent = `${longitudActual} / 500 caracteres`;
-            }
-        });
+        function actualizarContadorMensaje() {
+            if (!textareaMensaje || !contadorDisplay) return;
+            const longitudActual = textareaMensaje.value.length;
+            contadorDisplay.textContent = `${longitudActual} / 500 caracteres`;
+        }
+
+        actualizarContadorMensaje();
+
+        textareaMensaje?.addEventListener('input', actualizarContadorMensaje);
 
         document.getElementById('btnLimpiar')?.addEventListener('click', function() {
             if (contadorDisplay) {
@@ -190,6 +196,29 @@
             if (archivo.size > tamanoMaximo) {
                 return 'La imagen excede el tamaño máximo permitido de 5 MB.';
             }
+            return null;
+        }
+
+        function validarCamposContacto() {
+            const nombreVal = (document.getElementById('nombre')?.value || '').trim();
+            const correoVal = (document.getElementById('correo')?.value || '').trim();
+            const telefonoVal = (document.getElementById('telefono')?.value || '').trim();
+            const asuntoVal = (document.getElementById('asunto')?.value || '').trim();
+            const mensajeVal = (textareaMensaje?.value || '').trim();
+
+            if (!nombreVal || !correoVal || !asuntoVal || !mensajeVal) {
+                return 'Por favor completa tu nombre, correo, asunto y mensaje.';
+            }
+
+            const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoVal);
+            if (!correoValido) {
+                return 'Por favor ingresa un correo electrónico válido.';
+            }
+
+            if (telefonoVal && !/^[0-9+\s-]{7,20}$/.test(telefonoVal)) {
+                return 'Por favor ingresa un número de teléfono válido.';
+            }
+
             return null;
         }
 
@@ -251,6 +280,13 @@
         // Validación del formulario en el envío y prevención de doble clic
         formContacto?.addEventListener('submit', function(e) {
             if (formContacto.dataset.enviando === 'true') {
+                e.preventDefault();
+                return;
+            }
+
+            const errorCampos = validarCamposContacto();
+            if (errorCampos) {
+                alert(errorCampos);
                 e.preventDefault();
                 return;
             }

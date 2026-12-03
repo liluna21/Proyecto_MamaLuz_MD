@@ -43,7 +43,7 @@
       %>
 
       <!--!ms-auto para colocar las letras a la derecha-->
-      <ul class="navbar-nav ms-auto text-center text-xxl-start align-items-center mb-0">
+      <ul class="navbar-nav ms-auto text-center text-xxl-start align-items-center gap-xxl-1 mb-0">
         
         <!-- BARRA DE BÚSQUEDA PARA MÓVILES (Visible dentro del menú desplegable en pantallas pequeñas) -->
         <li class="nav-item w-100 d-lg-none my-2">
@@ -54,13 +54,13 @@
         </li>
 
         <li class="nav-item">
-          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'inicio') ? 'active' : '' %>" aria-current="page" href="/">Inicio</a>
+          <a class="nav-link text-nowrap <%= (typeof pagina !== 'undefined' && pagina === 'inicio') ? 'active fw-semibold' : '' %>" aria-current="page" href="/">Inicio</a>
         </li>
 
         <!-- 👤 MENÚ DINÁMICO SEGÚN ESTADO DE SESIÓN -->
         <% if (usrNav) { %>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle text-warning fw-bold d-flex align-items-center gap-2" href="#" id="navbarDropdownCliente" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle text-warning text-nowrap fw-bold d-flex align-items-center gap-2" href="#" id="navbarDropdownCliente" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               <span>👤 <%= etiquetaUsuarioNav %></span>
               <% if (typeof usrNav.notificacionesNoLeidas !== 'undefined' && usrNav.notificacionesNoLeidas > 0) { %>
                 <span class="badge rounded-pill bg-danger" style="font-size: 0.7rem;">
@@ -90,16 +90,16 @@
           </li>
         <% } else { %>
           <li class="nav-item">
-            <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'login') ? 'active' : '' %>" href="/login">Inicio de Sesión</a>
+            <a class="nav-link text-nowrap <%= (typeof pagina !== 'undefined' && pagina === 'login') ? 'active fw-semibold' : '' %>" href="/login">Inicio de Sesión</a>
           </li>
         <% } %>
 
         <li class="nav-item">
-          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'menu') ? 'active' : '' %>" href="/menu">Menú de Pedidos</a>
+          <a class="nav-link text-nowrap <%= (typeof pagina !== 'undefined' && pagina === 'menu') ? 'active fw-semibold' : '' %>" href="/menu">Menú de Pedidos</a>
         </li>
 
         <li class="nav-item">
-          <a class="nav-link d-flex align-items-center gap-1 <%= (typeof pagina !== 'undefined' && pagina === 'carrito') ? 'active' : '' %>" href="/carrito">
+          <a class="nav-link text-nowrap d-flex align-items-center gap-1 <%= (typeof pagina !== 'undefined' && pagina === 'carrito') ? 'active fw-semibold' : '' %>" href="/carrito">
             <span>🛒 Carrito</span>
             <span id="badgeCarritoNav" data-server-total="<%= totalItemsCarritoNav %>" class="badge rounded-pill bg-warning text-dark <%= totalItemsCarritoNav > 0 ? '' : 'd-none' %>" style="font-size: 0.7rem;"><%= totalItemsCarritoNav %></span>
           </a>
@@ -107,7 +107,7 @@
 
         <!-- 🌱 MENÚ DESPLEGABLE DISCRETO: PROYECCIÓN AGROTURÍSTICA Y HOSPEDAJE -->
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle text-secondary <%= (typeof pagina !== 'undefined' && (pagina === 'experiencias' || pagina === 'agroturismo' || pagina === 'ganaderia')) ? 'active' : '' %>" href="#" id="navbarDropdownProyeccion" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.9rem;">
+          <a class="nav-link dropdown-toggle text-light text-nowrap <%= (typeof pagina !== 'undefined' && (pagina === 'experiencias' || pagina === 'agroturismo' || pagina === 'ganaderia')) ? 'active fw-semibold text-warning' : '' %>" href="#" id="navbarDropdownProyeccion" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.9rem;">
             🌱 Proyección & Futuro
           </a>
           <ul class="dropdown-menu dropdown-menu-end text-center text-xxl-start shadow-lg border-0" aria-labelledby="navbarDropdownProyeccion">
@@ -119,16 +119,16 @@
         </li>
 
         <li class="nav-item">
-          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'sobre_nosotros') ? 'active' : '' %>" href="/sobre_nosotros">Sobre Nosotros</a>
+          <a class="nav-link text-nowrap <%= (typeof pagina !== 'undefined' && pagina === 'sobre_nosotros') ? 'active fw-semibold' : '' %>" href="/sobre_nosotros">Sobre Nosotros</a>
         </li>   
           
         <li class="nav-item">
-          <a class="nav-link <%= (typeof pagina !== 'undefined' && pagina === 'contactos') ? 'active' : '' %>" href="/contactos">Escríbenos</a>
+          <a class="nav-link text-nowrap <%= (typeof pagina !== 'undefined' && pagina === 'contactos') ? 'active fw-semibold' : '' %>" href="/contactos">Escríbenos</a>
         </li>
 
         <% if (!usrNav || esAdminNav) { %>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <a class="nav-link dropdown-toggle text-nowrap" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
               Opciones del Sistema
             </a>
 
