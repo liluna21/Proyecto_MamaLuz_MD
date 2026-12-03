@@ -18,6 +18,15 @@
     <!-- Barra de navegación -->
     <%- include('Partials/navigation') %>
 
+    <%
+      const mensajeErrorLogin = (typeof mensaje !== 'undefined' && mensaje)
+        ? mensaje
+        : ((typeof error !== 'undefined' && error) ? error : '');
+      const mensajeExitoLogin = (typeof exito !== 'undefined' && exito)
+        ? exito
+        : ((typeof info !== 'undefined' && info) ? info : '');
+    %>
+
     <!-- Contenedor principal unificado que centra todo vertical y horizontalmente de forma adaptable -->
     <main class="container-fluid min-vh-100 d-flex flex-column justify-content-center align-items-center px-3 py-4">
       
@@ -36,20 +45,26 @@
         </section>
 
         <!-- El formulario principal (sin campos ocultos de rol ni almacenamiento de contraseñas) -->
-        <form id="formLogin" action="/login" method="POST" autocomplete="off">
+        <form id="formLogin" action="/login" method="POST">
 
-          <div id="alertaErrorLogin" class="alert alert-danger text-center mb-3 <%= (typeof mensaje !== 'undefined' && mensaje) ? '' : 'd-none' %>" role="alert">
-            <%= (typeof mensaje !== 'undefined' && mensaje) ? mensaje : '' %>
+          <div id="alertaExitoLogin" class="alert alert-success text-center mb-3 <%= mensajeExitoLogin ? '' : 'd-none' %>" role="status">
+            <%= mensajeExitoLogin %>
+          </div>
+
+          <div id="alertaErrorLogin" class="alert alert-danger text-center mb-3 <%= mensajeErrorLogin ? '' : 'd-none' %>" role="alert">
+            <%= mensajeErrorLogin %>
           </div>
 
           <div class="mb-3">
+            <label for="inputUsuarioLogin" class="visually-hidden">Usuario o Correo</label>
             <input type="text" id="inputUsuarioLogin" class="form-control" name="usuario" maxlength="120" placeholder="Usuario o Correo" required autocomplete="username">
           </div>
 
           <div class="mb-3">
+            <label for="inputContrasenaLogin" class="visually-hidden">Contraseña</label>
             <div class="input-group">
               <input type="password" id="inputContrasenaLogin" class="form-control" name="contrasena" maxlength="120" placeholder="Contraseña" required autocomplete="current-password">
-              <button class="btn btn-outline-light" type="button" id="btnToggleClaveLogin" aria-label="Mostrar u ocultar contraseña">
+              <button class="btn btn-outline-light" type="button" id="btnToggleClaveLogin" aria-label="Mostrar u ocultar contraseña" aria-pressed="false">
                 👁️
               </button>
             </div>
@@ -57,8 +72,8 @@
 
           <!-- Botones de acción principales (adaptables al tacto en celular) -->
           <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 mb-3">
-            <button type="submit" id="btnIngresarLogin" class="btn btn-warning fw-bold w-100 w-sm-50 rounded-pill">Ingresar</button>
-            <button type="reset" id="btnLimpiarLogin" class="btn btn-outline-light w-100 w-sm-50 rounded-pill">Limpiar</button>
+            <button type="submit" id="btnIngresarLogin" class="btn btn-warning fw-bold w-100 rounded-pill">Ingresar</button>
+            <button type="reset" id="btnLimpiarLogin" class="btn btn-outline-light w-100 rounded-pill">Limpiar</button>
           </div>
 
           <!-- Opción secundaria para crear usuario -->
@@ -84,6 +99,7 @@
     <script>
       (function () {
         const formLogin = document.getElementById("formLogin");
+        const alertaExito = document.getElementById("alertaExitoLogin");
         const alertaError = document.getElementById("alertaErrorLogin");
         const inputUsuario = document.getElementById("inputUsuarioLogin");
         const inputContrasena = document.getElementById("inputContrasenaLogin");
@@ -103,30 +119,62 @@
           // Ignorar restricciones de almacenamiento
         }
 
+        function ocultarAlertasLogin() {
+          if (alertaError && !alertaError.classList.contains("d-none")) {
+            alertaError.textContent = "";
+            alertaError.classList.add("d-none");
+          }
+          if (alertaExito && !alertaExito.classList.contains("d-none")) {
+            alertaExito.textContent = "";
+            alertaExito.classList.add("d-none");
+          }
+        }
+
         function mostrarErrorLogin(texto) {
+          if (alertaExito) {
+            alertaExito.textContent = "";
+            alertaExito.classList.add("d-none");
+          }
           if (!alertaError) return;
           alertaError.textContent = texto;
           alertaError.classList.remove("d-none");
         }
+
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (alertaExito && alertaExito.classList.contains("d-none")) {
+            if (params.get("registro") === "ok") {
+              alertaExito.textContent = "Cuenta creada correctamente. Ahora puedes iniciar sesión.";
+              alertaExito.classList.remove("d-none");
+            } else if (params.get("reset") === "ok") {
+              alertaExito.textContent = "Contraseña actualizada. Ingresa con tu nueva clave.";
+              alertaExito.classList.remove("d-none");
+            }
+          }
+        } catch (err) {
+          // Ignorar errores de parámetros de URL
+        }
+
+        inputUsuario?.addEventListener("input", ocultarAlertasLogin);
+        inputContrasena?.addEventListener("input", ocultarAlertasLogin);
 
         btnToggleClave?.addEventListener("click", () => {
           if (!inputContrasena) return;
           const esPassword = inputContrasena.type === "password";
           inputContrasena.type = esPassword ? "text" : "password";
           btnToggleClave.textContent = esPassword ? "🙈" : "👁️";
+          btnToggleClave.setAttribute("aria-pressed", esPassword ? "true" : "false");
         });
 
         btnLimpiar?.addEventListener("click", () => {
           enviandoLogin = false;
-          if (alertaError) {
-            alertaError.textContent = "";
-            alertaError.classList.add("d-none");
-          }
+          ocultarAlertasLogin();
           if (inputContrasena) {
             inputContrasena.type = "password";
           }
           if (btnToggleClave) {
             btnToggleClave.textContent = "👁️";
+            btnToggleClave.setAttribute("aria-pressed", "false");
           }
           if (btnIngresar) {
             btnIngresar.disabled = false;
@@ -155,7 +203,10 @@
           // Confidencialidad: Ocultar contraseña antes de enviar si el usuario la dejó visible
           if (inputContrasena && inputContrasena.type !== "password") {
             inputContrasena.type = "password";
-            if (btnToggleClave) btnToggleClave.textContent = "👁️";
+            if (btnToggleClave) {
+              btnToggleClave.textContent = "👁️";
+              btnToggleClave.setAttribute("aria-pressed", "false");
+            }
           }
 
           if (inputUsuario) {

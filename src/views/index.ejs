@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>
-        <%= etiqueta %>
+        <%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Inicio - Comida Típica de Mamá Luz' %>
     </title>
     <%- include('Partials/head') %>
 
@@ -30,20 +30,27 @@
                </div>
 
                <!-- Logotipo circular ampliado para que el nombre del restaurante sea perfectamente legible -->
-               <img src="img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" class="rounded-circle shadow mb-3" style="width: 170px; height: 170px; object-fit: cover;">
+               <img src="/img/logo_mamaluz.png" alt="Logo Comida Típica de Mamá Luz" class="rounded-circle shadow mb-3" style="width: 170px; height: 170px; object-fit: cover;">
                
                <!-- Título principal escalable con color oscuro natural -->
-               <h1 class="display-6 fs-3 fs-md-2 my-2 text-uppercase fw-bold" style="color: #54311b !important;"> Comida Típica de Mamá Luz </h1>
-               <p class="fs-6 mb-4" style="color: #6d4c41 !important;">Comida de Páramo, Tradición y Fogón</p>
+               <h1 class="display-6 fs-3 fs-md-2 my-2 text-uppercase fw-bold titulo-principal-inicio"> Comida Típica de Mamá Luz </h1>
+               <p class="fs-6 mb-4 subtitulo-principal-inicio">Comida de Páramo, Tradición y Fogón</p>
                
                <!-- Botón adaptable con ancho completo en móviles y ajustado en escritorio -->
-               <a href="/menu" class="btn btn-warning fw-bold w-100 w-sm-75 w-md-50 py-2 rounded-pill shadow mb-4"> Ver el Menú </a>
+               <div class="col-12 col-sm-10 col-md-8 mx-auto mb-4">
+                   <a href="/menu" class="btn btn-warning fw-bold w-100 py-2 rounded-pill shadow mb-2"> Ver el Menú </a>
+                   <div class="d-flex justify-content-center gap-2 flex-wrap">
+                       <a href="/agroturismo" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold enlace-rapido-inicio">🌱 Agroturismo</a>
+                       <a href="/experiencias" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold enlace-rapido-inicio">🏡 Cabañas</a>
+                       <a href="/ganaderia" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-semibold enlace-rapido-inicio" title="Experiencia pecuaria, granja y ordeño tradicional">🐄 Ganadería</a>
+                   </div>
+               </div>
 
                <!-- SECCIÓN FLUIDA Y LIMPIA SIN CAJAS RÍGIDAS -->
                <div class="w-100 py-3 border-top border-bottom border-secondary-subtle">
                    <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
                        <span style="font-size: 1.1rem;">🔥</span>
-                       <h6 class="m-0 fw-bold small text-uppercase" style="color: #54311b; letter-spacing: 0.5px;">Sabores Tradicionales</h6>
+                       <h6 class="m-0 fw-bold small text-uppercase titulo-sabores-inicio" style="letter-spacing: 0.5px;">Sabores Tradicionales</h6>
                        <span style="font-size: 1.1rem;">🍲</span>
                    </div>
                    
@@ -80,6 +87,15 @@
                 }
             }
 
+            .titulo-principal-inicio,
+            .titulo-sabores-inicio {
+                color: #54311b !important;
+            }
+
+            .subtitulo-principal-inicio {
+                color: #6d4c41 !important;
+            }
+
             .anim-bienvenida-mesa {
                 display: inline-block !important;
                 color: #54311b !important;
@@ -90,6 +106,26 @@
                 animation-delay: 0s, 0.8s !important;
                 animation-iteration-count: 1, infinite !important;
                 animation-fill-mode: forwards, none !important;
+            }
+
+            body.tema-nocturno .titulo-principal-inicio,
+            body.tema-nocturno .titulo-sabores-inicio,
+            body.tema-nocturno .anim-bienvenida-mesa,
+            body.modo-nocturno-contraste .titulo-principal-inicio,
+            body.modo-nocturno-contraste .titulo-sabores-inicio,
+            body.modo-nocturno-contraste .anim-bienvenida-mesa {
+                color: #f6c453 !important;
+            }
+
+            body.tema-nocturno .subtitulo-principal-inicio,
+            body.modo-nocturno-contraste .subtitulo-principal-inicio {
+                color: #e2d6cc !important;
+            }
+
+            body.tema-nocturno .enlace-rapido-inicio,
+            body.modo-nocturno-contraste .enlace-rapido-inicio {
+                color: #f8f9fa !important;
+                border-color: rgba(248, 249, 250, 0.45) !important;
             }
 
             @media (prefers-reduced-motion: reduce) {

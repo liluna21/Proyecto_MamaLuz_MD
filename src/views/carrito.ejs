@@ -43,9 +43,9 @@
                         <table class="table table-bordered align-middle bg-white shadow-sm" style="border-radius: 8px; overflow: hidden;">
                             <thead style="background-color: #343a40; color: white;">
                                 <tr>
-                                    <th scope="col" class="py-3 px-3">Platillo</th>
+                                    <th scope="col" class="py-3 px-3">Platillo / Reserva</th>
                                     <th scope="col" class="py-3 px-3">Precio Unitario</th>
-                                    <th scope="col" class="py-3 px-3" style="width: 140px;">Cantidad</th>
+                                    <th scope="col" class="py-3 px-3" style="width: 140px;">Cantidad / Cupos</th>
                                     <th scope="col" class="py-3 px-3">Subtotal</th>
                                     <th scope="col" class="py-3 px-3 text-center" style="width: 110px;">Acciones</th>
                                 </tr>
@@ -53,17 +53,30 @@
                             <tbody>
                                 <% itemsCarrito.forEach((item, index) => { %>
                                     <% 
-                                        const matchPrecio = catalogo.find(p => Number(p.id) === Number(item.id_producto) || p.nombre === item.plato);
+                                        const idItemStr = String(item.id_producto || item.id_item || '').trim();
+                                        const esExperiencia = Boolean(
+                                            item.esExperiencia ||
+                                            item.tipo === 'experiencia' ||
+                                            /^(agro|cabana|pecuario)-/i.test(idItemStr)
+                                        );
+                                        const matchPrecio = esExperiencia
+                                            ? null
+                                            : catalogo.find(p => Number(p.id) === Number(item.id_producto) || p.nombre === item.plato);
                                         const precioUnitVal = Number(matchPrecio ? (matchPrecio.precio ?? matchPrecio.precio_venta ?? 0) : (item.precio ?? item.precio_venta ?? 0));
                                         const cantidadVal = Number(item.cantidad || 1);
                                         const subtotalVal = precioUnitVal * cantidadVal;
-                                        const stockItem = (matchPrecio && typeof matchPrecio.stock === 'number' && !Number.isNaN(matchPrecio.stock))
-                                            ? Math.max(1, Math.min(50, matchPrecio.stock))
-                                            : 20;
+                                        const stockItem = esExperiencia
+                                            ? 15
+                                            : ((matchPrecio && typeof matchPrecio.stock === 'number' && !Number.isNaN(matchPrecio.stock))
+                                                ? Math.max(1, Math.min(50, matchPrecio.stock))
+                                                : 20);
                                     %>
                                     <tr>
                                         <td class="fw-semibold text-dark px-3">
                                             <%= item.plato %>
+                                            <% if (esExperiencia) { %>
+                                                <span class="badge bg-warning text-dark ms-1" style="font-size: 0.7rem;">Experiencia</span>
+                                            <% } %>
                                             <!-- 🍓 MOSTRAR SABOR SELECCIONADO Y OBSERVACIÓN EN EL CARRITO -->
                                             <% if (item.opcionSabor) { %>
                                                 <div class="small text-danger fw-bold mt-1">✨ <%= item.opcionSabor %></div>
@@ -188,7 +201,7 @@
                                 <label for="telefonoDomicilio" class="form-label fw-bold small text-dark mb-1">Teléfono / WhatsApp de Entrega <span class="text-danger">*</span></label>
                                 <input type="tel" class="form-control form-control-sm" id="telefonoDomicilio" name="telefonoDomicilio" maxlength="20"
                                        value="<%= (usrCarrito && usrCarrito.telefono) ? usrCarrito.telefono : '' %>"
-                                       placeholder="Ej: 3227391583">
+                                       placeholder="Ej: 3227391583" pattern="[0-9]{7,10}">
                             </div>
 
                             <div class="mb-2">
@@ -259,7 +272,7 @@
                                 <label for="telefonoContactoLlevar" class="form-label fw-bold small text-dark mb-1">Teléfono Móvil / WhatsApp de Contacto <span class="text-danger">*</span></label>
                                 <input type="tel" class="form-control form-control-sm" id="telefonoContactoLlevar" name="telefonoContactoLlevar" maxlength="20"
                                        value="<%= (usrCarrito && usrCarrito.telefono) ? usrCarrito.telefono : '' %>"
-                                       placeholder="Ej: 3101234567" pattern="[0-9]{10}">
+                                       placeholder="Ej: 3101234567" pattern="[0-9]{7,10}">
                             </div>
                         </div>
 
@@ -303,7 +316,7 @@
 
     <script>
         const datosBaseCarritoEl = document.getElementById("datosBaseCarrito");
-        let TOTAL_BASE_PEDIDO = Number("<%= totalBaseNumerico %>") || 0;
+        let TOTAL_BASE_PEDIDO = 0;
         try {
             if (datosBaseCarritoEl && datosBaseCarritoEl.textContent) {
                 const parsedBase = JSON.parse(datosBaseCarritoEl.textContent);
@@ -312,7 +325,7 @@
                 }
             }
         } catch (e) {
-            // Mantener valor numérico base
+            TOTAL_BASE_PEDIDO = 0;
         }
 
         const CLAVE_CUPON_GUARDADO = "cuponCanjeadoMamaLuz";
@@ -455,6 +468,7 @@
                 if (inputNombreMesa) inputNombreMesa.required = true;
             } else if (opcionLlevar) {
                 if(seccionLlevar) seccionLlevar.classList.remove('d-none');
+                if(seccionMedioContacto) seccionMedioContacto.classList.remove('d-none');
                 if (inputHora) inputHora.required = true;
                 if (inputNombreRecoge) inputNombreRecoge.required = true;
                 if (inputTelefonoLlevar) inputTelefonoLlevar.required = true;

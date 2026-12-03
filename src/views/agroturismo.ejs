@@ -22,7 +22,7 @@
 
         <div class="row g-4">
             <% listaServicios.forEach((s, index) => { %>
-                <% const galeria = (typeof s.imagenes !== 'undefined' && Array.isArray(s.imagenes)) ? s.imagenes : []; %>
+                <% const galeriaRaw = (typeof s.imagenes !== 'undefined' && Array.isArray(s.imagenes) && s.imagenes.length > 0) ? s.imagenes : ['/img/logo_mamaluz.png']; %>
                 <% const precioServicio = Math.max(0, Number(s.precio || 25000)); %>
                 <% const idServicioSeguro = String(s.id || ('agro-' + (index + 1))).trim().slice(0, 50); %>
                 <div class="col-12">
@@ -42,10 +42,10 @@
                         
                         <!-- Galería múltiple de fotos para esta sección -->
                         <div class="row g-3 mb-4">
-                            <% galeria.forEach(img => { %>
+                            <% galeriaRaw.forEach(img => { %>
                                 <div class="col-md-3 col-6">
-                                    <div class="overflow-hidden rounded-3 shadow-sm" style="height: 160px;">
-                                        <img src="<%= img %>" class="w-100 h-100 object-fit-cover" alt="<%= s.titulo %>" style="transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                                    <div class="overflow-hidden rounded-3 shadow-sm bg-light" style="height: 160px;">
+                                        <img src="<%= img %>" class="w-100 h-100 object-fit-cover" alt="<%= s.titulo %>" onerror="this.onerror=null;this.src='/img/logo_mamaluz.png';" style="transition: transform 0.3s ease;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
                                     </div>
                                 </div>
                             <% }) %>
@@ -58,17 +58,22 @@
                             <input type="hidden" name="id_item" value="<%= idServicioSeguro %>">
                             <input type="hidden" name="tipo" value="experiencia">
 
-                            <div class="col-6 col-md-3">
-                                <label for="cupos-agro-<%= index %>" class="form-label small text-muted mb-1">Cupos / Personas</label>
+                            <div class="col-6 col-md-2">
+                                <label for="cupos-agro-<%= index %>" class="form-label small text-muted mb-1">Cupos</label>
                                 <input type="number" id="cupos-agro-<%= index %>" name="cantidad" class="form-control form-control-sm" min="1" max="25" step="1" value="1" required>
                             </div>
 
-                            <div class="col-6 col-md-5">
+                            <div class="col-6 col-md-3">
                                 <label for="fecha-agro-<%= index %>" class="form-label small text-muted mb-1">Fecha tentativa</label>
                                 <input type="date" id="fecha-agro-<%= index %>" name="fecha_experiencia" class="form-control form-control-sm" min="<%= hoyIso %>" required>
                             </div>
 
-                            <div class="col-12 col-md-4 d-grid">
+                            <div class="col-12 col-md-4">
+                                <label for="obs-agro-<%= index %>" class="form-label small text-muted mb-1">Notas (opcional)</label>
+                                <input type="text" id="obs-agro-<%= index %>" name="observaciones" maxlength="180" class="form-control form-control-sm" placeholder="Ej. Horario mañana, niños...">
+                            </div>
+
+                            <div class="col-12 col-md-3 d-grid">
                                 <button type="submit" class="btn btn-warning fw-bold text-dark rounded-pill btn-sm py-2 btn-agregar-agro">
                                     🛒 Agregar al Carrito
                                 </button>
@@ -123,9 +128,15 @@
             }
 
             function actualizarContadorNavbar(totalItems) {
-                if (!Number.isFinite(Number(totalItems))) return;
-                document.querySelectorAll('.badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
-                    el.textContent = String(totalItems);
+                const total = Number(totalItems);
+                if (!Number.isFinite(total)) return;
+                document.querySelectorAll('#badgeCarritoNav, .badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
+                    el.textContent = String(total);
+                    if (total > 0) {
+                        el.classList.remove('d-none');
+                    } else {
+                        el.classList.add('d-none');
+                    }
                 });
             }
 
@@ -142,6 +153,7 @@
                     const idItem = String(formData.get('id_item') || '').trim().slice(0, 50);
                     const cantidad = Number(formData.get('cantidad'));
                     const fechaExperiencia = String(formData.get('fecha_experiencia') || '').trim();
+                    const observaciones = String(formData.get('observaciones') || '').trim().slice(0, 180);
                     const nombreServicio = String(form.dataset.nombreServicio || 'Experiencia Agroturística').trim();
                     const precioReferencia = Math.max(0, Number(form.dataset.precioReferencia || 25000));
 
@@ -163,7 +175,8 @@
                         nombre: nombreServicio,
                         cantidad,
                         fecha: fechaExperiencia,
-                        fecha_experiencia: fechaExperiencia
+                        fecha_experiencia: fechaExperiencia,
+                        observaciones
                     };
 
                     const btn = form.querySelector('.btn-agregar-agro');

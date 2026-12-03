@@ -89,6 +89,7 @@
         (function () {
             const CLAVE_PROMOS = "promocionesMamaLuz";
             const CLAVE_BASE_CUPON = "cuponCanjeadoMamaLuz";
+            const CLAVE_CARRITO_CUPON = "cuponAplicadoMamaLuz";
             const CLAVE_CUPON_DETALLE = "cuponDetalleMamaLuz";
 
             let sesionActual = { idCliente: "", correoSesion: "" };
@@ -108,6 +109,7 @@
             }
 
             const CLAVE_CUPON_USUARIO = obtenerClaveCuponSesion();
+            const HAY_SESION_ACTIVA = Boolean(sesionActual.idCliente || sesionActual.correoSesion);
 
             const PROMOS_INICIALES = [
                 {
@@ -139,11 +141,34 @@
             const btnIrCanjearMenu = document.getElementById("btnIrCanjearMenu");
             const btnIrCarritoPromos = document.getElementById("btnIrCarritoPromos");
 
+            function formatearBeneficioPromo(promo) {
+                const tipo = String(promo.tipo || "PORCENTAJE").toUpperCase();
+                const valor = Math.max(0, Number(promo.valor || 0));
+                const minimo = Math.max(0, Number(promo.minimo || 0));
+                let textoBeneficio = "";
+
+                if (tipo === "ENVIO_GRATIS") {
+                    textoBeneficio = "Envío gratis";
+                } else if (tipo === "MONTO_FIJO" || tipo === "FIJO") {
+                    textoBeneficio = `$${valor.toLocaleString("es-CO")} de descuento`;
+                } else {
+                    textoBeneficio = `${valor}% de descuento`;
+                }
+
+                if (minimo > 0) {
+                    return `${textoBeneficio} · Pedido mín. $${minimo.toLocaleString("es-CO")}`;
+                }
+                return `${textoBeneficio} · Sin compra mínima`;
+            }
+
             function obtenerCuponActivo() {
                 try {
-                    const porUsuario = (localStorage.getItem(CLAVE_CUPON_USUARIO) || "").trim();
+                    const porUsuario = (localStorage.getItem(CLAVE_CUPON_USUARIO) || "").trim().toUpperCase();
                     if (porUsuario) return porUsuario;
-                    return (localStorage.getItem(CLAVE_BASE_CUPON) || "").trim();
+                    if (!HAY_SESION_ACTIVA) {
+                        return (localStorage.getItem(CLAVE_CARRITO_CUPON) || localStorage.getItem(CLAVE_BASE_CUPON) || "").trim().toUpperCase();
+                    }
+                    return "";
                 } catch (e) {
                     return "";
                 }
@@ -160,9 +185,9 @@
                     if (limpio) {
                         localStorage.setItem(CLAVE_CUPON_USUARIO, limpio);
                         localStorage.setItem(CLAVE_BASE_CUPON, limpio);
+                        localStorage.setItem(CLAVE_CARRITO_CUPON, limpio);
                         if (promoCompleta) {
                             localStorage.setItem(CLAVE_CUPON_DETALLE, JSON.stringify({
-                                id_cliente: sesionActual.idCliente || null,
                                 codigo: promoCompleta.codigo,
                                 titulo: promoCompleta.titulo,
                                 tipo: promoCompleta.tipo || "PORCENTAJE",
@@ -173,6 +198,7 @@
                     } else {
                         localStorage.removeItem(CLAVE_CUPON_USUARIO);
                         localStorage.removeItem(CLAVE_BASE_CUPON);
+                        localStorage.removeItem(CLAVE_CARRITO_CUPON);
                         localStorage.removeItem(CLAVE_CUPON_DETALLE);
                     }
                 } catch (e) {
@@ -180,6 +206,7 @@
                 }
 
                 actualizarBannerCupon(limpio, promoCompleta);
+                renderizarPromociones(obtenerPromociones());
             }
 
             function actualizarBannerCupon(codigo, promoCompleta) {
@@ -216,7 +243,7 @@
                 const desdeServidor = Array.from(listaEl?.querySelectorAll("[data-codigo]") || []).map((el) => ({
                     titulo: el.getAttribute("data-titulo") || "",
                     descripcion: el.getAttribute("data-descripcion") || "",
-                    codigo: el.getAttribute("data-codigo") || "",
+                    codigo: (el.getAttribute("data-codigo") || "").trim().toUpperCase(),
                     tipo: el.getAttribute("data-tipo") || "PORCENTAJE",
                     valor: Number(el.getAttribute("data-valor") || 0),
                     minimo: Number(el.getAttribute("data-minimo") || 0)
@@ -246,6 +273,23 @@
                 return PROMOS_INICIALES.slice();
             }
 
+            function copiarConRespaldo(texto) {
+                const area = document.createElement("textarea");
+                area.value = texto;
+                area.setAttribute("readonly", "");
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.select();
+                try {
+                    document.execCommand("copy");
+                } catch (e) {
+                    // Ignorar si el navegador bloquea execCommand
+                } finally {
+                    document.body.removeChild(area);
+                }
+            }
+
             function copiarTexto(texto, boton) {
                 const alCopiar = () => {
                     if (!boton) return;
@@ -258,15 +302,18 @@
 
                 if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
                     navigator.clipboard.writeText(texto).then(alCopiar).catch(() => {
+                        copiarConRespaldo(texto);
                         alCopiar();
                     });
                 } else {
+                    copiarConRespaldo(texto);
                     alCopiar();
                 }
             }
 
             function renderizarPromociones(promos) {
                 if (!listaEl) return;
+                const codigoSeleccionado = obtenerCuponActivo();
                 listaEl.innerHTML = "";
 
                 if (!Array.isArray(promos) || promos.length === 0) {
@@ -277,12 +324,44 @@
                 mensajeVacio?.classList.add("d-none");
 
                 promos.forEach((promo) => {
+                    const codigoPromo = String(promo.codigo || "").trim().toUpperCase();
+                    const esActiva = Boolean(codigoSeleccionado && codigoSeleccionado === codigoPromo);
+
                     const item = document.createElement("div");
-                    item.className = "list-group-item p-4 mb-3 border rounded bg-white";
+                    item.className = esActiva
+                        ? "list-group-item p-4 mb-3 border border-2 border-warning rounded bg-white"
+                        : "list-group-item p-4 mb-3 border rounded bg-white";
+                    item.setAttribute("data-titulo", promo.titulo);
+                    item.setAttribute("data-descripcion", promo.descripcion);
+                    item.setAttribute("data-codigo", codigoPromo);
+                    item.setAttribute("data-tipo", promo.tipo || "PORCENTAJE");
+                    item.setAttribute("data-valor", String(Number(promo.valor || 0)));
+                    item.setAttribute("data-minimo", String(Number(promo.minimo || 0)));
+
+                    const cabecera = document.createElement("div");
+                    cabecera.className = "d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1";
 
                     const h4 = document.createElement("h4");
-                    h4.className = "fw-bold text-warning";
+                    h4.className = "fw-bold text-warning mb-0";
                     h4.textContent = promo.titulo;
+
+                    const grupoBadges = document.createElement("div");
+                    grupoBadges.className = "d-flex flex-wrap align-items-center gap-1";
+
+                    const badgeCondicion = document.createElement("span");
+                    badgeCondicion.className = "badge bg-light text-dark border";
+                    badgeCondicion.textContent = formatearBeneficioPromo(promo);
+                    grupoBadges.appendChild(badgeCondicion);
+
+                    if (esActiva) {
+                        const badgeActivo = document.createElement("span");
+                        badgeActivo.className = "badge bg-success text-white";
+                        badgeActivo.textContent = "Activo";
+                        grupoBadges.appendChild(badgeActivo);
+                    }
+
+                    cabecera.appendChild(h4);
+                    cabecera.appendChild(grupoBadges);
 
                     const p = document.createElement("p");
                     p.className = "text-muted mb-2";
@@ -295,7 +374,7 @@
                     badge.className = "badge bg-dark fs-6";
                     badge.innerHTML = "Código de Cupón: ";
                     const strong = document.createElement("strong");
-                    strong.textContent = promo.codigo;
+                    strong.textContent = codigoPromo;
                     badge.appendChild(strong);
 
                     const acciones = document.createElement("div");
@@ -305,7 +384,16 @@
                     btnCopiar.type = "button";
                     btnCopiar.className = "btn btn-sm btn-outline-dark rounded-pill btn-copiar-cupon";
                     btnCopiar.textContent = "Copiar Código";
-                    btnCopiar.addEventListener("click", () => copiarTexto(promo.codigo, btnCopiar));
+                    btnCopiar.addEventListener("click", () => copiarTexto(codigoPromo, btnCopiar));
+
+                    const btnAplicarCarrito = document.createElement("button");
+                    btnAplicarCarrito.type = "button";
+                    btnAplicarCarrito.className = "btn btn-sm btn-outline-warning rounded-pill fw-semibold text-dark";
+                    btnAplicarCarrito.textContent = "Aplicar al Carrito";
+                    btnAplicarCarrito.addEventListener("click", () => {
+                        establecerCuponActivo(promo);
+                        window.location.href = `/carrito?cupon=${encodeURIComponent(codigoPromo)}`;
+                    });
 
                     const btnUsar = document.createElement("button");
                     btnUsar.type = "button";
@@ -313,15 +401,16 @@
                     btnUsar.textContent = "Usar Cupón";
                     btnUsar.addEventListener("click", () => {
                         establecerCuponActivo(promo);
-                        window.location.href = `/menu?cupon=${encodeURIComponent(promo.codigo)}`;
+                        window.location.href = `/menu?cupon=${encodeURIComponent(codigoPromo)}`;
                     });
 
                     acciones.appendChild(btnCopiar);
+                    acciones.appendChild(btnAplicarCarrito);
                     acciones.appendChild(btnUsar);
                     pie.appendChild(badge);
                     pie.appendChild(acciones);
 
-                    item.appendChild(h4);
+                    item.appendChild(cabecera);
                     item.appendChild(p);
                     item.appendChild(pie);
                     listaEl.appendChild(item);

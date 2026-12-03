@@ -1,4 +1,5 @@
 import { Router } from "express";
+import crypto from "crypto";
 import { pool } from "../database.js";
 
 const router = Router();
@@ -22,6 +23,17 @@ async function obtenerBcrypt() {
         }
     }
     return bcryptModulo;
+}
+
+// Genera hash seguro usando bcrypt/bcryptjs o SHA-256 nativo como respaldo sin texto plano
+async function generarHashContrasena(contrasenaPlana) {
+    const bcryptLib = await obtenerBcrypt();
+    if (bcryptLib && typeof bcryptLib.hash === "function") {
+        return bcryptLib.hash(contrasenaPlana, SALT_ROUNDS);
+    }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const hash = crypto.scryptSync(contrasenaPlana, salt, 64).toString('hex');
+    return `scrypt$${salt}$${hash}`;
 }
 
 // Arreglo de respaldo en memoria para autenticación en el prototipo (con rol explícito y datos reales del cliente)
@@ -67,7 +79,7 @@ function esCorreoValido(correo) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(correo || '').trim());
 }
 
-// Verifica contraseña soportando tanto hashes bcrypt ($2a$/$2b$/$2y$) como claves heredadas del prototipo
+// Verifica contraseña soportando hashes bcrypt ($2a$/$2b$/$2y$), scrypt y claves heredadas del prototipo
 async function verificarContrasena(contrasenaIngresada, contrasenaAlmacenada) {
     if (!contrasenaIngresada || !contrasenaAlmacenada) return false;
     const almacenada = String(contrasenaAlmacenada);
@@ -78,6 +90,12 @@ async function verificarContrasena(contrasenaIngresada, contrasenaAlmacenada) {
         }
         return false;
     }
+    if (almacenada.startsWith('scrypt$')) {
+        const [, salt, hashOriginal] = almacenada.split('$');
+        if (!salt || !hashOriginal) return false;
+        const hashCalculado = crypto.scryptSync(contrasenaIngresada, salt, 64).toString('hex');
+        return crypto.timingSafeEqual(Buffer.from(hashOriginal, 'hex'), Buffer.from(hashCalculado, 'hex'));
+    }
     return contrasenaIngresada === almacenada;
 }
 
@@ -86,6 +104,19 @@ function esperaRespuestaJson(req) {
     const contentType = String(req.headers['content-type'] || '').toLowerCase();
     const accept = String(req.headers['accept'] || '').toLowerCase();
     return req.xhr || contentType.includes('application/json') || accept.includes('application/json');
+}
+
+// Helper para iniciar sesión regenerando el identificador de sesión (protección contra fijación de sesión)
+function establecerSesionSegura(req, usuarioDatos, callback) {
+    const carritoActual = Array.isArray(req.session?.carrito) ? req.session.carrito : [];
+    req.session.regenerate((err) => {
+        if (err) {
+            console.error("[Auth] Advertencia al regenerar sesión:", err.message);
+        }
+        req.session.usuario = usuarioDatos;
+        req.session.carrito = carritoActual;
+        req.session.save(callback);
+    });
 }
 
 // Middleware de autenticación y verificación de propiedad para rutas de cuenta de cliente
@@ -247,16 +278,12 @@ const autenticarUsuario = async (req, res) => {
 
         // Validación y redirección según rol real
         if (usuarioValido) {
-            req.session.usuario = usuarioValido;
             const destino = usuarioValido.rol === 'administrador' ? '/dashboard' : '/menu';
 
-            if (esperaRespuestaJson(req)) {
-                return req.session.save(() => {
-                    res.json({ ok: true, rol: usuarioValido.rol, redirect: destino });
-                });
-            }
-
-            return req.session.save(() => {
+            return establecerSesionSegura(req, usuarioValido, () => {
+                if (esperaRespuestaJson(req)) {
+                    return res.json({ ok: true, rol: usuarioValido.rol, redirect: destino });
+                }
                 res.redirect(destino);
             });
         } else {
@@ -370,11 +397,8 @@ router.post('/registro', async (req, res) => {
             });
         }
 
-        // Cifrado unidireccional (hash) de la contraseña con bcrypt/bcryptjs
-        const bcryptLib = await obtenerBcrypt();
-        const passwordHash = (bcryptLib && typeof bcryptLib.hash === "function")
-            ? await bcryptLib.hash(contrasenaLimpia, SALT_ROUNDS)
-            : contrasenaLimpia;
+        // Cifrado unidireccional (hash) de la contraseña sin almacenar texto plano
+        const passwordHash = await generarHashContrasena(contrasenaLimpia);
 
         // Confidencialidad: Todo registro público recibe estrictamente rol 'cliente' (ignora body.rol)
         const rolAsignado = 'cliente';
@@ -450,9 +474,7 @@ router.post('/registro', async (req, res) => {
             contrasena: passwordHash
         });
 
-        req.session.usuario = nuevoUsuario;
-
-        return req.session.save(() => {
+        return establecerSesionSegura(req, nuevoUsuario, () => {
             res.redirect('/menu');
         });
     } catch (error) {
@@ -1057,11 +1079,13 @@ router.get('/ganaderia', (req, res) => {
 // 7. Cerrar Sesión (Soporta /cerrar-sesion y /logout)
 const cerrarSesionUsuario = (req, res) => {
     if (req.session) {
+        req.session.usuario = null;
         req.session.destroy(() => {
-            res.clearCookie('connect.sid');
+            res.clearCookie('mamaluz.sid');
             res.redirect('/login');
         });
     } else {
+        res.clearCookie('mamaluz.sid');
         res.redirect('/login');
     }
 };

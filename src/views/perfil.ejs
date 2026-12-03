@@ -20,7 +20,7 @@
         : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(nombreMostrar) + '&background=8b4513&color=fff&size=128'; %>
     <main class="container my-5" style="max-width: 600px;">
         <div class="card shadow p-4 rounded bg-white">
-            <h2 class="text-dark fw-bold mb-1 text-center">👤 Mi Perfil de <%= rolTexto %></h2>
+            <h2 id="tituloPerfilUsuario" class="text-dark fw-bold mb-1 text-center">👤 Mi Perfil de <%= rolTexto %></h2>
             <p class="text-muted text-center small mb-3">Comida Típica de Mamá Luz</p>
 
             <!-- FOTO Y RESUMEN DEL PERFIL -->
@@ -58,47 +58,47 @@
             <!-- Confidencialidad: El servidor identifica el usuario únicamente mediante req.session.usuario (sin campos ocultos manipulables de id_cliente o rol) -->
             <form id="formActualizarPerfil" action="/actualizar-perfil" method="POST">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Nombre Completo</label>
+                    <label for="inputNombrePerfil" class="form-label fw-bold">Nombre Completo</label>
                     <input type="text" id="inputNombrePerfil" name="nombreCompleto" class="form-control" maxlength="100" value="<%= nombreMostrar %>" disabled required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Correo Electrónico (Usuario)</label>
+                    <label for="inputCorreoPerfil" class="form-label fw-bold">Correo Electrónico (Usuario)</label>
                     <input type="email" id="inputCorreoPerfil" name="correo" class="form-control" maxlength="120" value="<%= perfilUsuario.correo || perfilUsuario.usuario || '' %>" disabled required>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-12 col-sm-6">
-                        <label class="form-label fw-bold">Rol / Cargo</label>
+                        <label for="inputRolPerfil" class="form-label fw-bold">Rol / Cargo</label>
                         <input type="text" id="inputRolPerfil" class="form-control" value="<%= rolTexto %>" disabled readonly>
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label class="form-label fw-bold">Teléfono de Contacto</label>
+                        <label for="inputTelefonoPerfil" class="form-label fw-bold">Teléfono de Contacto</label>
                         <input type="tel" id="inputTelefonoPerfil" class="form-control" name="telefono" maxlength="20" value="<%= perfilUsuario.telefono || '' %>" disabled required>
                     </div>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-12 col-sm-6">
-                        <label class="form-label fw-bold">Ciudad / Municipio</label>
+                        <label for="inputCiudadPerfil" class="form-label fw-bold">Ciudad / Municipio</label>
                         <input type="text" id="inputCiudadPerfil" class="form-control" name="ciudad" maxlength="80" value="<%= perfilUsuario.ciudad || 'Popayán, Cauca' %>" disabled>
                     </div>
                     <div class="col-12 col-sm-6">
-                        <label class="form-label fw-bold">Barrio o Vereda</label>
+                        <label for="inputBarrioPerfil" class="form-label fw-bold">Barrio o Vereda</label>
                         <input type="text" id="inputBarrioPerfil" class="form-control" name="barrioVereda" maxlength="80" value="<%= perfilUsuario.barrioPredeterminado || perfilUsuario.barrioVereda || '' %>" disabled>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Dirección Predeterminada</label>
+                    <label for="inputDireccionPerfil" class="form-label fw-bold">Dirección Predeterminada</label>
                     <input type="text" id="inputDireccionPerfil" class="form-control" name="direccion" maxlength="150" value="<%= perfilUsuario.direccionPredeterminada || perfilUsuario.direccion || '' %>" disabled>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Punto de Referencia</label>
+                    <label for="inputReferenciaPerfil" class="form-label fw-bold">Punto de Referencia</label>
                     <input type="text" id="inputReferenciaPerfil" class="form-control" name="referencia" maxlength="150" value="<%= perfilUsuario.referenciaPredeterminada || perfilUsuario.referencia || '' %>" disabled placeholder="Ej: Cerca al parque o referencia local">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">URL de Foto de Perfil <span class="text-muted fw-normal small">(Opcional)</span></label>
+                    <label for="inputUrlFotoPerfil" class="form-label fw-bold">URL de Foto de Perfil <span class="text-muted fw-normal small">(Opcional)</span></label>
                     <input type="text" id="inputUrlFotoPerfil" class="form-control" name="fotoUrl" maxlength="500" value="<%= perfilUsuario.fotoUrl || '' %>" disabled placeholder="https://ejemplo.com/foto-perfil.jpg">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Modalidad Preferida</label>
+                    <label for="selectModalidadPerfil" class="form-label fw-bold">Modalidad Preferida</label>
                     <select id="selectModalidadPerfil" class="form-select" name="modalidadPreferida" disabled>
                         <option value="DOMICILIO" <%= (perfilUsuario.modalidadPreferida === 'DOMICILIO' || !perfilUsuario.modalidadPreferida) ? 'selected' : '' %>>Domicilio</option>
                         <option value="MESA" <%= (perfilUsuario.modalidadPreferida === 'MESA') ? 'selected' : '' %>>En Mesa</option>
@@ -106,7 +106,7 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Notas / Observaciones del Perfil</label>
+                    <label for="inputNotasPerfil" class="form-label fw-bold">Notas / Observaciones del Perfil</label>
                     <textarea id="inputNotasPerfil" class="form-control" name="notas" rows="2" maxlength="500" disabled placeholder="Preferencias de atención o notas del pedido..."><%= perfilUsuario.notas || perfilUsuario.preferenciasAlimentarias || '' %></textarea>
                 </div>
                 <div class="d-grid gap-2">
@@ -154,9 +154,9 @@
             const ID_CLIENTE_SERVIDOR = iniciales.idCliente;
             const ES_ADMIN_SERVIDOR = Boolean(iniciales.esAdministrador);
             const ROL_SERVIDOR = iniciales.rolTexto;
-            const NOMBRE_SERVIDOR = iniciales.nombreMostrar;
-            const CORREO_SERVIDOR = iniciales.correoSesion;
-            const AVATAR_DEFECTO = iniciales.avatarPorDefecto;
+            let nombreConfirmado = iniciales.nombreMostrar;
+            let correoConfirmado = iniciales.correoSesion;
+            let avatarDefectoActual = iniciales.avatarPorDefecto;
 
             const formPerfil = document.getElementById("formActualizarPerfil");
             const alertaGuardado = document.getElementById("alertaPerfilGuardado");
@@ -196,6 +196,15 @@
             let editando = false;
             let guardando = false;
             let fotoArchivoDataUrl = "";
+            let instantaneaConfirmada = null;
+
+            function construirAvatarPorDefecto(nombre) {
+                if (ES_ADMIN_SERVIDOR) {
+                    return "https://ui-avatars.com/api/?name=Administrador&background=5c3317&color=fff&size=128";
+                }
+                const limpio = String(nombre || "Cliente").trim() || "Cliente";
+                return `https://ui-avatars.com/api/?name=${encodeURIComponent(limpio)}&background=8b4513&color=fff&size=128`;
+            }
 
             function mostrarAlerta(tipo, texto) {
                 if (!alertaGuardado) return;
@@ -215,17 +224,62 @@
             }
 
             function actualizarVistaFoto(src) {
-                if (imgFoto) {
-                    const candidato = String(src || "").trim();
-                    if (esDataUrlImagenSegura(candidato) || esUrlSegura(candidato)) {
-                        imgFoto.src = candidato;
-                    } else {
-                        imgFoto.src = AVATAR_DEFECTO;
-                    }
+                if (!imgFoto) return;
+                const candidato = String(src || "").trim();
+                if (esDataUrlImagenSegura(candidato) || esUrlSegura(candidato)) {
+                    imgFoto.src = candidato;
+                } else {
+                    imgFoto.src = avatarDefectoActual;
                 }
+                imgFoto.alt = `Foto de perfil de ${nombreConfirmado || "Cliente"}`;
             }
 
-            function establecerModoEdicion(activo) {
+            imgFoto?.addEventListener("error", () => {
+                if (imgFoto.src !== avatarDefectoActual) {
+                    imgFoto.src = avatarDefectoActual;
+                }
+            });
+
+            function capturarInstantaneaFormulario() {
+                return {
+                    nombreCompleto: inputNombre?.value || "",
+                    correo: inputCorreo?.value || "",
+                    telefono: inputTelefono?.value || "",
+                    ciudad: inputCiudad?.value || "",
+                    barrioVereda: inputBarrio?.value || "",
+                    direccion: inputDireccion?.value || "",
+                    referencia: inputReferencia?.value || "",
+                    fotoUrl: inputUrlFoto?.value || "",
+                    modalidadPreferida: selectModalidad?.value || "DOMICILIO",
+                    notas: inputNotas?.value || "",
+                    fotoArchivo: fotoArchivoDataUrl
+                };
+            }
+
+            function restaurarInstantaneaFormulario(snap) {
+                if (!snap) return;
+                if (inputNombre) inputNombre.value = snap.nombreCompleto;
+                if (inputCorreo) inputCorreo.value = snap.correo;
+                if (inputTelefono) inputTelefono.value = snap.telefono;
+                if (inputCiudad) inputCiudad.value = snap.ciudad;
+                if (inputBarrio) inputBarrio.value = snap.barrioVereda;
+                if (inputDireccion) inputDireccion.value = snap.direccion;
+                if (inputReferencia) inputReferencia.value = snap.referencia;
+                if (inputUrlFoto) inputUrlFoto.value = snap.fotoUrl;
+                if (selectModalidad) selectModalidad.value = snap.modalidadPreferida;
+                if (inputNotas) inputNotas.value = snap.notas;
+                fotoArchivoDataUrl = snap.fotoArchivo || "";
+                if (inputArchivoFoto) inputArchivoFoto.value = "";
+                actualizarVistaFoto(fotoArchivoDataUrl || snap.fotoUrl);
+            }
+
+            function establecerModoEdicion(activo, restaurarSiCancela = false) {
+                if (activo && !editando) {
+                    instantaneaConfirmada = capturarInstantaneaFormulario();
+                } else if (!activo && editando && restaurarSiCancela && instantaneaConfirmada) {
+                    restaurarInstantaneaFormulario(instantaneaConfirmada);
+                }
+
                 editando = Boolean(activo);
                 camposEditables.forEach((campo) => {
                     if (campo) campo.disabled = !editando;
@@ -254,9 +308,9 @@
                 }
             }
 
-            function obtenerClaveStorageSesion() {
+            function obtenerClaveStorageSesion(correoObjetivo = correoConfirmado) {
                 if (ID_CLIENTE_SERVIDOR) return `${CLAVE_PERFIL}_id_${ID_CLIENTE_SERVIDOR}`;
-                if (CORREO_SERVIDOR) return `${CLAVE_PERFIL}_${CORREO_SERVIDOR}`;
+                if (correoObjetivo) return `${CLAVE_PERFIL}_${correoObjetivo}`;
                 return CLAVE_PERFIL;
             }
 
@@ -266,19 +320,23 @@
                     const crudo = localStorage.getItem(claveEspecifica);
                     if (!crudo) {
                         sincronizarBadgeRol();
+                        instantaneaConfirmada = capturarInstantaneaFormulario();
                         return;
                     }
                     const datos = JSON.parse(crudo);
                     if (!datos || typeof datos !== "object") return;
 
                     // Evitar mezclar perfiles si el correo almacenado no corresponde al de la sesión actual
-                    if (CORREO_SERVIDOR && datos.correo && datos.correo.trim().toLowerCase() !== CORREO_SERVIDOR) {
+                    if (correoConfirmado && datos.correo && datos.correo.trim().toLowerCase() !== correoConfirmado) {
                         sincronizarBadgeRol();
+                        instantaneaConfirmada = capturarInstantaneaFormulario();
                         return;
                     }
 
                     if (typeof datos.nombreCompleto === "string" && datos.nombreCompleto.trim() && inputNombre && !inputNombre.value.trim()) {
                         inputNombre.value = datos.nombreCompleto.slice(0, 100);
+                        nombreConfirmado = inputNombre.value.trim();
+                        avatarDefectoActual = construirAvatarPorDefecto(nombreConfirmado);
                     }
                     if (typeof datos.correo === "string" && datos.correo.trim() && inputCorreo && !inputCorreo.value.trim()) {
                         inputCorreo.value = datos.correo.slice(0, 120);
@@ -315,6 +373,7 @@
                     }
 
                     sincronizarBadgeRol();
+                    instantaneaConfirmada = capturarInstantaneaFormulario();
                 } catch (e) {
                     // Ignorar errores de almacenamiento
                 }
@@ -322,7 +381,7 @@
 
             btnModificar?.addEventListener("click", () => {
                 if (guardando) return;
-                establecerModoEdicion(!editando);
+                establecerModoEdicion(!editando, true);
             });
 
             inputUrlFoto?.addEventListener("input", () => {
@@ -364,7 +423,7 @@
                 fotoArchivoDataUrl = "";
                 if (inputArchivoFoto) inputArchivoFoto.value = "";
                 if (inputUrlFoto) inputUrlFoto.value = "";
-                actualizarVistaFoto(AVATAR_DEFECTO);
+                actualizarVistaFoto(avatarDefectoActual);
             });
 
             formPerfil?.addEventListener("submit", async (e) => {
@@ -372,9 +431,10 @@
 
                 if (guardando) return;
 
-                const nombreLimpio = (inputNombre?.value || NOMBRE_SERVIDOR).trim().slice(0, 100);
+                const nombreLimpio = (inputNombre?.value || nombreConfirmado).trim().slice(0, 100);
                 const correoLimpio = (inputCorreo?.value || "").trim().toLowerCase().slice(0, 120);
                 const telefonoLimpio = (inputTelefono?.value || "").trim().slice(0, 20);
+                const digitosTelefono = telefonoLimpio.replace(/\D/g, "");
                 const urlEscrita = (inputUrlFoto?.value || "").trim().slice(0, 500);
                 const urlParaServidor = (!urlEscrita.startsWith("data:image/") && esUrlSegura(urlEscrita)) ? urlEscrita : "";
                 const modalidadValida = ['DOMICILIO', 'MESA', 'LLEVAR'].includes(selectModalidad?.value)
@@ -383,6 +443,18 @@
 
                 if (!nombreLimpio || !correoLimpio || !telefonoLimpio) {
                     mostrarAlerta("danger", "Nombre, correo y teléfono de contacto son obligatorios.");
+                    inputTelefono?.focus();
+                    return;
+                }
+
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+                    mostrarAlerta("danger", "Ingresa un correo electrónico válido.");
+                    inputCorreo?.focus();
+                    return;
+                }
+
+                if (digitosTelefono.length < 7 || digitosTelefono.length > 15) {
+                    mostrarAlerta("danger", "Ingresa un número de teléfono válido (entre 7 y 15 dígitos).");
                     inputTelefono?.focus();
                     return;
                 }
@@ -414,6 +486,7 @@
                             "Content-Type": "application/json",
                             "Accept": "application/json"
                         },
+                        credentials: "same-origin",
                         body: JSON.stringify(payloadServidor)
                     });
 
@@ -423,24 +496,30 @@
                         throw new Error(resultado.mensaje || "No se pudo actualizar el perfil en el servidor.");
                     }
 
+                    nombreConfirmado = nombreLimpio;
+                    correoConfirmado = correoLimpio;
+                    avatarDefectoActual = construirAvatarPorDefecto(nombreConfirmado);
+                    actualizarVistaFoto(fotoArchivoDataUrl || urlParaServidor);
+
                     try {
                         const datosLocales = Object.assign({}, payloadServidor, {
                             fotoArchivo: esDataUrlImagenSegura(fotoArchivoDataUrl) ? fotoArchivoDataUrl : ""
                         });
-                        const claveEspecifica = obtenerClaveStorageSesion();
+                        const claveEspecifica = obtenerClaveStorageSesion(correoLimpio);
                         localStorage.setItem(claveEspecifica, JSON.stringify(datosLocales));
                         localStorage.setItem(CLAVE_PERFIL, JSON.stringify(datosLocales));
                     } catch (errStorage) {
                         // Ignorar errores de almacenamiento
                     }
 
+                    instantaneaConfirmada = capturarInstantaneaFormulario();
                     sincronizarBadgeRol();
                     mostrarAlerta("success", resultado.mensaje || "Cambios guardados correctamente en tu perfil.");
                     guardando = false;
                     if (btnGuardar) {
                         btnGuardar.textContent = "Guardar Cambios";
                     }
-                    establecerModoEdicion(false);
+                    establecerModoEdicion(false, false);
                 } catch (err) {
                     guardando = false;
                     if (btnGuardar) {
@@ -452,7 +531,7 @@
             });
 
             cargarPerfilGuardado();
-            establecerModoEdicion(false);
+            establecerModoEdicion(false, false);
         })();
     </script>
 

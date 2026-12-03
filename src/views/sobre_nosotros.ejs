@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title><%= etiqueta %></title>
+  <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Sobre Nosotros - Comida Típica de Mamá Luz' %></title>
   <%- include('Partials/head') %>
 </head>
 
@@ -62,7 +62,7 @@
       <div class="row justify-content-center g-3">
         <div class="col-md-6 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/paisaje_1.jpeg" class="card-img-top" alt="Vía principal Totoró" style="height: 180px; object-fit: cover;">
+            <img src="/img2/paisaje_1.jpeg" class="card-img-top" alt="Vía principal Totoró" loading="lazy" style="height: 180px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Ruta 26 (Totoró – Inzá)</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Acceso principal hacia nuestra sede campestre.</p>
@@ -82,7 +82,7 @@
       <div class="row g-3">
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/fogon_1.jpeg" class="card-img-top" alt="Fogón tradicional 1" style="height: 160px; object-fit: cover;">
+            <img src="/img2/fogon_1.jpeg" class="card-img-top" alt="Fogón tradicional 1" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Tradición al Fuego</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Cocción lenta con leña de monte.</p>
@@ -92,7 +92,7 @@
 
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/fogon_2.jpeg" class="card-img-top" alt="Fogón tradicional 2" style="height: 160px; object-fit: cover;">
+            <img src="/img2/fogon_2.jpeg" class="card-img-top" alt="Fogón tradicional 2" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Preparación en Olla</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Sabor auténtico y casero.</p>
@@ -102,7 +102,7 @@
 
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/fogon_3.jpeg" class="card-img-top" alt="Fogón tradicional 3" style="height: 160px; object-fit: cover;">
+            <img src="/img2/fogon_3.jpeg" class="card-img-top" alt="Fogón tradicional 3" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Sazón de Páramo</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Amasijos y sopas reconfortantes.</p>
@@ -122,7 +122,7 @@
       <div class="row g-3">
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/paisaje_7.jpeg" class="card-img-top" alt="Valle de Malvazá" style="height: 160px; object-fit: cover;">
+            <img src="/img2/paisaje_7.jpeg" class="card-img-top" alt="Valle de Malvazá" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Valle de Malvazá</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Verdes praderas altoandinas.</p>
@@ -132,7 +132,7 @@
 
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/paisaje_8.jpeg" class="card-img-top" alt="Cumbres andinas" style="height: 160px; object-fit: cover;">
+            <img src="/img2/paisaje_8.jpeg" class="card-img-top" alt="Cumbres andinas" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Cumbres y Horizontes</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Majestuosidad de la cordillera.</p>
@@ -142,7 +142,7 @@
 
         <div class="col-md-4 col-12">
           <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100 bg-white">
-            <img src="/img2/paisaje_9.jpeg" class="card-img-top" alt="Fuentes hídricas" style="height: 160px; object-fit: cover;">
+            <img src="/img2/paisaje_9.jpeg" class="card-img-top" alt="Fuentes hídricas" loading="lazy" style="height: 160px; object-fit: cover;">
             <div class="card-body text-center p-3">
               <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Fuentes Hídricas</h6>
               <p class="text-muted small mb-0" style="font-size: 0.8rem;">Agua pura de vertiente y quebradas.</p>
@@ -190,16 +190,23 @@
           Vereda Chuscales (Zona Campesina), Totoró - Cauca, Vía Totoró – Inzá (Ruta 26), Sector EDS El Páramo.
         </p>
         
-        <!-- Botón de geolocalización para el visitante -->
-        <button type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaTotoror', '2.51309199057628,-76.27423900034883')">
-          📍 Usar mi ubicación para ruta a Totoró
-        </button>
+        <!-- Botones de geolocalización y vista directa para el visitante -->
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button type="button" id="btnRutaTotoro" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaTotoror', '2.51309199057628,-76.27423900034883', 'estadoMapaTotoro', this, 'btnRestaurarTotoro')">
+            📍 Usar mi ubicación para ruta a Totoró
+          </button>
+          <button type="button" id="btnRestaurarTotoro" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none" onclick="restaurarMapaSede('mapaTotoror', 'https://www.google.com/maps?q=2.51309199057628,-76.27423900034883&hl=es&z=16&output=embed', 'estadoMapaTotoro', this)">
+            Ver sede en el mapa
+          </button>
+        </div>
+        <div id="estadoMapaTotoro" class="small text-muted mt-2" aria-live="polite"></div>
       </div>
 
       <!-- Mapa Interactivo Sede Principal (Chuscales / EDS El Páramo) -->
       <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm border w-100 mt-2">
         <iframe 
           id="mapaTotoror"
+          title="Mapa de ubicación Sede Principal Totoró - Vereda Chuscales"
           src="https://www.google.com/maps?q=2.51309199057628,-76.27423900034883&hl=es&z=16&output=embed" 
           width="100%" 
           height="450" 
@@ -219,16 +226,23 @@
           Carrera 6 # 31N - 144, Barrio Yambitará, Norte de Popayán - Cauca.
         </p>
 
-        <!-- Botón de geolocalización para el visitante -->
-        <button type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaPopayan', '2.460571830533135,-76.58455866430295')">
-          📍 Usar mi ubicación para ruta a Popayán
-        </button>
+        <!-- Botones de geolocalización y vista directa para el visitante -->
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button type="button" id="btnRutaPopayan" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 shadow-sm" onclick="ubicarVisitanteEnMapa('mapaPopayan', '2.460571830533135,-76.58455866430295', 'estadoMapaPopayan', this, 'btnRestaurarPopayan')">
+            📍 Usar mi ubicación para ruta a Popayán
+          </button>
+          <button type="button" id="btnRestaurarPopayan" class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-none" onclick="restaurarMapaSede('mapaPopayan', 'https://www.google.com/maps?q=2.460571830533135,-76.58455866430295&hl=es&z=18&output=embed', 'estadoMapaPopayan', this)">
+            Ver sede en el mapa
+          </button>
+        </div>
+        <div id="estadoMapaPopayan" class="small text-muted mt-2" aria-live="polite"></div>
       </div>
 
       <!-- Mapa Interactivo Sede Popayán con Coordenadas Exactas -->
       <div class="ratio ratio-16x9 rounded-3 overflow-hidden shadow-sm border w-100 mt-2">
         <iframe 
           id="mapaPopayan"
+          title="Mapa de ubicación Sede Popayán - Barrio Yambitará"
           src="https://www.google.com/maps?q=2.460571830533135,-76.58455866430295&hl=es&z=18&output=embed" 
           width="100%" 
           height="450" 
@@ -267,47 +281,116 @@
       if (elRelojPopayan) elRelojPopayan.textContent = horaTxt;
     }
 
+    function describirCodigoClima(codigo) {
+      const code = Number(codigo);
+      if (code === 0) return '☀️ Despejado';
+      if ([1, 2, 3].includes(code)) return '⛅ Parcialmente nublado';
+      if ([45, 48].includes(code)) return '🌫️ Neblina';
+      if ([51, 53, 55, 56, 57].includes(code)) return '🌦️ Llovizna';
+      if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return '🌧️ Lluvia';
+      if ([95, 96, 99].includes(code)) return '⛈️ Tormenta';
+      return '🌤️ Templado';
+    }
+
     // 2. Consulta API Open-Meteo para las coordenadas exactas de cada sede
     async function obtenerClimaSedes() {
+      const elClimaTotoro = document.getElementById('clima-totoro');
+      const elClimaPopayan = document.getElementById('clima-popayan');
+
       try {
-        // Coordenadas Totoró (Chuscales ~2.5130, -76.2742)
-        const respTotoro = await fetch('https://api.open-meteo.com/v1/forecast?latitude=2.5130&longitude=-76.2742&current_weather=true');
-        const dataTotoro = await respTotoro.json();
-        if (dataTotoro && dataTotoro.current_weather) {
-          const tTotoro = Math.round(dataTotoro.current_weather.temperature);
-          document.getElementById('clima-totoro').innerHTML = `🌡️ ${tTotoro}°C (Totoró)`;
+        const [respTotoro, respPopayan] = await Promise.all([
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=2.5130&longitude=-76.2742&current_weather=true'),
+          fetch('https://api.open-meteo.com/v1/forecast?latitude=2.4605&longitude=-76.5845&current_weather=true')
+        ]);
+
+        if (respTotoro.ok) {
+          const dataTotoro = await respTotoro.json();
+          if (dataTotoro && dataTotoro.current_weather && elClimaTotoro) {
+            const tTotoro = Math.round(dataTotoro.current_weather.temperature);
+            const descTotoro = describirCodigoClima(dataTotoro.current_weather.weathercode);
+            elClimaTotoro.textContent = `${descTotoro} · ${tTotoro}°C (Totoró)`;
+          }
+        } else if (elClimaTotoro) {
+          elClimaTotoro.textContent = '🏔️ Clima frío de páramo (10°C – 15°C)';
         }
 
-        // Coordenadas Popayán (Yambitará ~2.4605, -76.5845)
-        const respPopayan = await fetch('https://api.open-meteo.com/v1/forecast?latitude=2.4605&longitude=-76.5845&current_weather=true');
-        const dataPopayan = await respPopayan.json();
-        if (dataPopayan && dataPopayan.current_weather) {
-          const tPopayan = Math.round(dataPopayan.current_weather.temperature);
-          document.getElementById('clima-popayan').innerHTML = `🌡️ ${tPopayan}°C (Popayán)`;
+        if (respPopayan.ok) {
+          const dataPopayan = await respPopayan.json();
+          if (dataPopayan && dataPopayan.current_weather && elClimaPopayan) {
+            const tPopayan = Math.round(dataPopayan.current_weather.temperature);
+            const descPopayan = describirCodigoClima(dataPopayan.current_weather.weathercode);
+            elClimaPopayan.textContent = `${descPopayan} · ${tPopayan}°C (Popayán)`;
+          }
+        } else if (elClimaPopayan) {
+          elClimaPopayan.textContent = '🌤️ Clima templado (18°C – 24°C)';
         }
       } catch (error) {
-        console.error("Error al consultar el clima de las sedes:", error);
+        if (elClimaTotoro) elClimaTotoro.textContent = '🏔️ Clima frío de páramo (10°C – 15°C)';
+        if (elClimaPopayan) elClimaPopayan.textContent = '🌤️ Clima templado (18°C – 24°C)';
       }
     }
 
-    // 3. Trazado de ruta GPS para los mapas interactivos
-    function ubicarVisitanteEnMapa(idIframe, coordenadasSede) {
+    function mostrarEstadoMapa(idEstado, tipo, texto, urlExterna) {
+      const elEstado = document.getElementById(idEstado);
+      if (!elEstado) return;
+      elEstado.innerHTML = '';
+      elEstado.className = `small mt-2 text-${tipo}`;
+
+      const span = document.createElement('span');
+      span.textContent = texto;
+      elEstado.appendChild(span);
+
+      if (urlExterna) {
+        const enlace = document.createElement('a');
+        enlace.href = urlExterna;
+        enlace.target = '_blank';
+        enlace.rel = 'noopener noreferrer';
+        enlace.className = 'ms-2 fw-semibold text-decoration-underline';
+        enlace.textContent = 'Abrir en Google Maps';
+        elEstado.appendChild(enlace);
+      }
+    }
+
+    function restaurarMapaSede(idIframe, urlOriginal, idEstado, btnRestaurar) {
       const iframeMapa = document.getElementById(idIframe);
+      if (iframeMapa) iframeMapa.src = urlOriginal;
+      if (btnRestaurar) btnRestaurar.classList.add('d-none');
+      mostrarEstadoMapa(idEstado, 'muted', 'Mostrando ubicación exacta de la sede.', '');
+    }
+
+    // 3. Trazado de ruta GPS para los mapas interactivos
+    function ubicarVisitanteEnMapa(idIframe, coordenadasSede, idEstado, btnRuta, idBtnRestaurar) {
+      const iframeMapa = document.getElementById(idIframe);
+      const btnRestaurar = document.getElementById(idBtnRestaurar);
+      const urlDirectaSede = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coordenadasSede)}`;
 
       if (!navigator.geolocation) {
-        alert("Tu navegador no soporta la geolocalización.");
+        mostrarEstadoMapa(idEstado, 'danger', 'Tu navegador no soporta geolocalización automática.', urlDirectaSede);
         return;
       }
+
+      if (btnRuta) btnRuta.disabled = true;
+      mostrarEstadoMapa(idEstado, 'warning', 'Consultando tu ubicación GPS para trazar la ruta...', '');
 
       navigator.geolocation.getCurrentPosition(
         function (posicion) {
           const latUsuario = posicion.coords.latitude;
           const lngUsuario = posicion.coords.longitude;
+          const urlRuta = `https://www.google.com/maps/dir/?api=1&origin=${latUsuario},${lngUsuario}&destination=${encodeURIComponent(coordenadasSede)}`;
 
-          iframeMapa.src = `https://www.google.com/maps?saddr=${latUsuario},${lngUsuario}&daddr=${coordenadasSede}&hl=es&z=15&output=embed`;
+          if (iframeMapa) {
+            iframeMapa.src = `https://www.google.com/maps?saddr=${latUsuario},${lngUsuario}&daddr=${coordenadasSede}&hl=es&z=15&output=embed`;
+          }
+          if (btnRuta) btnRuta.disabled = false;
+          if (btnRestaurar) btnRestaurar.classList.remove('d-none');
+          mostrarEstadoMapa(idEstado, 'success', 'Ruta calculada desde tu ubicación actual.', urlRuta);
         },
         function (error) {
-          alert("No se pudo acceder a tu ubicación GPS. Por favor, verifica los permisos de tu navegador.");
+          if (btnRuta) btnRuta.disabled = false;
+          const mensajeError = error && error.code === error.PERMISSION_DENIED
+            ? 'Permiso de ubicación denegado en el navegador.'
+            : 'No se pudo obtener tu ubicación GPS en este momento.';
+          mostrarEstadoMapa(idEstado, 'danger', mensajeError, urlDirectaSede);
         },
         {
           enableHighAccuracy: true,
@@ -318,7 +401,8 @@
     }
 
     // Inicialización del script al cargar la página
-    setInterval(actualizarRelojesYFechasSedes, 1000);
+    const intervaloRelojes = setInterval(actualizarRelojesYFechasSedes, 1000);
+    window.addEventListener('beforeunload', () => clearInterval(intervaloRelojes));
     actualizarRelojesYFechasSedes();
     obtenerClimaSedes();
   </script>

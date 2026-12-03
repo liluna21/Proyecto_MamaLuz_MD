@@ -1,4 +1,4 @@
-<footer class="bg-dark text-white p-4">
+<footer class="bg-dark text-white p-4" data-modo-oscuro="<%= (typeof usuario !== 'undefined' && usuario && usuario.config && usuario.config.modoOscuro) ? 'true' : 'false' %>">
     <!-- Contenedor general centrado en la pantalla con ancho máximo y adaptable -->
     <div class="container-fluid mx-auto px-2 px-md-3" style="max-width: 1140px;">
 
@@ -51,6 +51,9 @@
                 </a>
 
             </div>
+
+            <hr class="border-secondary my-3 opacity-50">
+            <p class="small text-white-50 mb-0">&copy; <%= new Date().getFullYear() %> Comida Típica de Mamá Luz. Todos los derechos reservados.</p>
         </div>      
 
     </div>
@@ -62,19 +65,19 @@
         <div id="chat-box" style="display: none; width: 300px; background: white; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); overflow: hidden; border: 1px solid #d7ccc8; margin-bottom: 5px;">
             <div style="background-color: #6d4127; color: white; padding: 10px; display: flex; justify-content: space-between; align-items: center;">
                 <strong style="font-size: 0.9rem;">Asistente Mamá Luz 👩‍🍳</strong>
-                <button onclick="toggleChatBox()" style="background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer;">&times;</button>
+                <button type="button" onclick="toggleChatBox()" aria-label="Cerrar chat" style="background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer;">&times;</button>
             </div>
-            <div style="padding: 15px; height: 180px; overflow-y: auto; font-size: 0.85rem; color: #4a3525; background-color: #faf8f5;">
+            <div id="chat-messages" style="padding: 15px; height: 180px; overflow-y: auto; font-size: 0.85rem; color: #4a3525; background-color: #faf8f5;">
                 <p style="background: #f1e1d0; padding: 8px; border-radius: 8px; margin-bottom: 10px;">¡Hola! 👋 Bienvenido a <strong>Comida Típica de Mamá Luz</strong>. ¿En qué plato o pedido te podemos colaborar hoy desde el páramo?</p>
             </div>
             <div style="padding: 10px; border-top: 1px solid #e0d0c0; display: flex; gap: 5px; background: #fff;">
-                <input type="text" id="chat-input" placeholder="Escribe tu mensaje..." style="flex: 1; padding: 6px; font-size: 0.85rem; border: 1px solid #d7ccc8; border-radius: 6px; outline: none;">
-                <button onclick="enviarMensajeChat()" style="background-color: #d99b26; border: none; color: white; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem;">Enviar</button>
+                <input type="text" id="chat-input" placeholder="Escribe tu mensaje..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); enviarMensajeChat(); }" style="flex: 1; padding: 6px; font-size: 0.85rem; border: 1px solid #d7ccc8; border-radius: 6px; outline: none;">
+                <button type="button" onclick="enviarMensajeChat()" style="background-color: #d99b26; border: none; color: white; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.85rem;">Enviar</button>
             </div>
         </div>
 
         <!-- Botón de Chat en Línea (Arriba) -->
-        <button onclick="toggleChatBox()" class="btn-chat-flotante shadow-lg rounded-pill d-flex align-items-center gap-2 px-3 py-2"
+        <button type="button" onclick="toggleChatBox()" class="btn-chat-flotante shadow-lg rounded-pill d-flex align-items-center gap-2 px-3 py-2"
            style="background-color: #d99b26; color: white; border: 2px solid #ffffff; font-weight: bold; font-size: 0.9rem; cursor: pointer;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-chat-dots-fill" viewBox="0 0 16 16">
                 <path d="M16 8c0 3.866-3.582 7-8 7a9.06 9.06 0 0 1-2.343-.3c-.65.372-1.405 1.03-2.618 1.452-.413.144-.851-.175-.745-.595.398-1.575.906-2.389 1.048-2.699C.801 12.05 0 10.159 0 8c0-3.866 3.582-7 8-7s8 3.134 8 7zM5 8a1 1 0 1 0-2 0 1 1 0 0 0 2 0zm4 0a1 1 0 1 0-2 0 1 1 0 0 0 2 0zm3 1a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/>
@@ -85,6 +88,7 @@
         <!-- Botón de WhatsApp (Abajo) -->
         <a href="https://wa.me/573138469629?text=Hola,%20deseo%20comprar%20por%20WhatsApp%20en%20Comidas%20T%C3%ADpicas%20de%20Mam%C3%A1%20Luz" 
            target="_blank" 
+           rel="noopener noreferrer"
            class="btn shadow-lg rounded-pill d-flex align-items-center gap-2 px-3 py-2 text-white fw-bold"
            style="background-color: #25D366; border: 2px solid #ffffff; font-size: 0.9rem; text-decoration: none;">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-whatsapp" viewBox="0 0 16 16">
@@ -98,8 +102,10 @@
     <script>
         function toggleChatBox() {
             const box = document.getElementById('chat-box');
+            const input = document.getElementById('chat-input');
             if (box.style.display === 'none' || box.style.display === '') {
                 box.style.display = 'block';
+                input?.focus();
             } else {
                 box.style.display = 'none';
             }
@@ -107,17 +113,33 @@
 
         function enviarMensajeChat() {
             const input = document.getElementById('chat-input');
-            if (input.value.trim() !== '') {
-                alert('¡Mensaje enviado con éxito! Un asesor de Mamá Luz te responderá en breve.');
-                input.value = '';
-                toggleChatBox();
-            }
+            const mensajes = document.getElementById('chat-messages');
+            const texto = input ? input.value.trim() : '';
+            if (!texto || !mensajes) return;
+
+            const burbujaUsuario = document.createElement('p');
+            burbujaUsuario.style.cssText = 'background: #6d4127; color: #fff; padding: 8px; border-radius: 8px; margin-bottom: 8px; text-align: right;';
+            burbujaUsuario.textContent = texto;
+            mensajes.appendChild(burbujaUsuario);
+
+            input.value = '';
+            mensajes.scrollTop = mensajes.scrollHeight;
+
+            setTimeout(() => {
+                const burbujaRespuesta = document.createElement('p');
+                burbujaRespuesta.style.cssText = 'background: #f1e1d0; color: #4a3525; padding: 8px; border-radius: 8px; margin-bottom: 8px;';
+                burbujaRespuesta.textContent = '¡Gracias por escribirnos! Un asesor de Mamá Luz recibió tu mensaje. Para atención inmediata también puedes escribirnos al WhatsApp 313 846 9629.';
+                mensajes.appendChild(burbujaRespuesta);
+                mensajes.scrollTop = mensajes.scrollHeight;
+            }, 400);
         }
 
         (function () {
             try {
                 const guardadas = JSON.parse(localStorage.getItem("preferenciasCuenta") || "{}");
-                const activo = Boolean(guardadas && guardadas.altoContraste === true);
+                const footerEl = document.querySelector("footer[data-modo-oscuro]");
+                const modoOscuroSesion = footerEl ? footerEl.dataset.modoOscuro === "true" : false;
+                const activo = Boolean(modoOscuroSesion || (guardadas && guardadas.altoContraste === true));
                 document.body.classList.toggle("modo-nocturno-contraste", activo);
 
                 const switchCorreo = document.getElementById("notifCorreo");
@@ -132,8 +154,8 @@
                 if (switchWhatsApp && typeof guardadas.avisoWhatsApp === "boolean") {
                     switchWhatsApp.checked = guardadas.avisoWhatsApp;
                 }
-                if (switchContraste && typeof guardadas.altoContraste === "boolean") {
-                    switchContraste.checked = guardadas.altoContraste;
+                if (switchContraste) {
+                    switchContraste.checked = activo;
                 }
 
                 switchContraste?.addEventListener("change", (e) => {

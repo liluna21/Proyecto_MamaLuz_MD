@@ -4,13 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> <%= etiqueta %> </title>    
+    <title> <%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Escríbenos - Comida Típica de Mamá Luz' %> </title>    
     <%- include('Partials/head') %>
 </head>
 
 <body style="background-color: #fdf8f5; padding-top: 85px;">
 
     <%- include('Partials/navigation') %>
+
+    <%
+        const usrContacto = (typeof usuario !== 'undefined' && usuario && typeof usuario === 'object') ? usuario : {};
+        const nombrePrellenado = usrContacto.nombreCompleto || usrContacto.nombre || '';
+        const correoPrellenado = usrContacto.correo || usrContacto.email || (String(usrContacto.usuario || '').includes('@') ? usrContacto.usuario : '');
+        const telefonoPrellenado = usrContacto.telefono || '';
+        const ubicacionPrellenada = usrContacto.direccionPredeterminada || usrContacto.direccion || usrContacto.mapsPredeterminado || '';
+    %>
 
     <!-- Se ajustan los márgenes y contenedores para evitar recortes de pantalla en móviles -->
     <main class="container-fluid my-4 px-2 px-md-4 d-flex flex-column align-items-center">
@@ -58,7 +66,7 @@
                     <label for="nombre" class="form-label fw-bold small text-white mb-1">
                         Nombre completo <span class="text-warning fw-bold">(*)</span>
                     </label>
-                    <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Escriba su nombre completo" maxlength="100" required>
+                    <input type="text" class="form-control" id="nombre" name="nombre" value="<%= nombrePrellenado %>" placeholder="Escriba su nombre completo" maxlength="100" required>
                 </div>
 
                 <!-- Campo: Correo -->
@@ -66,7 +74,7 @@
                     <label for="correo" class="form-label fw-bold small text-white mb-1">
                         Correo electrónico <span class="text-warning fw-bold">(*)</span>
                     </label>
-                    <input type="email" class="form-control" id="correo" name="correo" placeholder="ejemplo@correo.com" maxlength="120" required>
+                    <input type="email" class="form-control" id="correo" name="correo" value="<%= correoPrellenado %>" placeholder="ejemplo@correo.com" maxlength="120" required>
                 </div>
 
                 <!-- CAMPO NUEVO: TELÉFONO (OPCIONAL) -->
@@ -74,7 +82,7 @@
                     <label for="telefono" class="form-label fw-bold small text-white mb-1">
                         Teléfono / Celular <span class="text-warning fw-bold">(*)</span>
                     </label>
-                    <input type="tel" class="form-control" id="telefono" name="telefono" placeholder="Ej: 3105000000" maxlength="20">
+                    <input type="tel" class="form-control" id="telefono" name="telefono" value="<%= telefonoPrellenado %>" placeholder="Ej: 3105000000" maxlength="20" pattern="[0-9+\s-]{7,20}">
                 </div>
 
                 <!-- Campo: Asunto -->
@@ -91,7 +99,7 @@
                         Ubicación / Dirección de entrega <span class="text-white-50 fw-normal">(Opcional, muy útil para pedidos a domicilio)</span>
                     </label>
                     <div class="input-group">
-                        <input type="text" class="form-control" id="ubicacionEntrega" name="ubicacionEntrega" placeholder="Escriba su dirección o presione Detectar">
+                        <input type="text" class="form-control" id="ubicacionEntrega" name="ubicacionEntrega" value="<%= ubicacionPrellenada %>" maxlength="250" placeholder="Escriba su dirección o presione Detectar">
                         <button class="btn btn-warning fw-bold text-dark px-3" type="button" id="btnDetectarGps" onclick="obtenerUbicacionVisitante()">
                             📍 Detectar mi ubicación
                         </button>
@@ -123,10 +131,10 @@
 
                 <!-- Botones de Acción adaptados para celulares -->
                 <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-4">
-                    <button type="submit" class="btn btn-warning fw-bold px-4 text-dark w-150" style="background-color: #d98e19; border: none;">
+                    <button type="submit" id="btnEnviarContacto" class="btn btn-warning fw-bold px-4 text-dark w-100" style="background-color: #d98e19; border: none;">
                         Enviar
                     </button>
-                    <button type="reset" class="btn btn-secondary px-4 w-150" id="btnLimpiar">
+                    <button type="reset" class="btn btn-secondary px-4 w-100" id="btnLimpiar">
                         Limpiar
                     </button>
                 </div>
@@ -141,18 +149,57 @@
     <script>
         const textareaMensaje = document.getElementById('mensajeContacto');
         const contadorDisplay = document.getElementById('contadorMensaje');
+        const archivoInput = document.getElementById('fotoAdjunta');
+        const formContacto = document.getElementById('formContacto');
+        const btnEnviarContacto = document.getElementById('btnEnviarContacto');
 
-        textareaMensaje.addEventListener('input', function() {
+        textareaMensaje?.addEventListener('input', function() {
             const longitudActual = this.value.length;
-            contadorDisplay.textContent = `${longitudActual} / 500 caracteres`;
+            if (contadorDisplay) {
+                contadorDisplay.textContent = `${longitudActual} / 500 caracteres`;
+            }
         });
 
-        document.getElementById('btnLimpiar').addEventListener('click', function() {
-            contadorDisplay.textContent = '0 / 500 caracteres';
+        document.getElementById('btnLimpiar')?.addEventListener('click', function() {
+            if (contadorDisplay) {
+                contadorDisplay.textContent = '0 / 500 caracteres';
+            }
             const estadoGps = document.getElementById('estadoGps');
             if (estadoGps) {
                 estadoGps.style.display = 'none';
                 estadoGps.textContent = '';
+            }
+            if (formContacto) {
+                formContacto.dataset.enviando = 'false';
+            }
+            if (btnEnviarContacto) {
+                btnEnviarContacto.disabled = false;
+                btnEnviarContacto.textContent = 'Enviar';
+            }
+        });
+
+        function validarArchivoImagen(archivo) {
+            if (!archivo) {
+                return 'Por favor adjunte una imagen de referencia.';
+            }
+            const tiposPermitidos = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+            if (!tiposPermitidos.includes(archivo.type)) {
+                return 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.';
+            }
+            const tamanoMaximo = 5 * 1024 * 1024; // 5 MB
+            if (archivo.size > tamanoMaximo) {
+                return 'La imagen excede el tamaño máximo permitido de 5 MB.';
+            }
+            return null;
+        }
+
+        archivoInput?.addEventListener('change', function() {
+            const archivo = this.files && this.files[0];
+            if (!archivo) return;
+            const errorArchivo = validarArchivoImagen(archivo);
+            if (errorArchivo) {
+                alert(errorArchivo);
+                this.value = '';
             }
         });
 
@@ -160,53 +207,67 @@
         function obtenerUbicacionVisitante() {
             const campoUbicacion = document.getElementById('ubicacionEntrega');
             const estadoGps = document.getElementById('estadoGps');
+            const btnGps = document.getElementById('btnDetectarGps');
 
             if (!navigator.geolocation) {
-                estadoGps.style.display = 'block';
-                estadoGps.textContent = '❌ Tu navegador no soporta geolocalización.';
+                if (estadoGps) {
+                    estadoGps.style.display = 'block';
+                    estadoGps.textContent = '❌ Tu navegador no soporta geolocalización.';
+                }
                 return;
             }
 
-            estadoGps.style.display = 'block';
-            estadoGps.textContent = '⏳ Obteniendo ubicación GPS...';
+            if (estadoGps) {
+                estadoGps.style.display = 'block';
+                estadoGps.textContent = '⏳ Obteniendo ubicación GPS...';
+            }
+            if (btnGps) btnGps.disabled = true;
 
             navigator.geolocation.getCurrentPosition(
                 function (posicion) {
                     const lat = posicion.coords.latitude;
                     const lng = posicion.coords.longitude;
-                    campoUbicacion.value = `GPS: ${lat}, ${lng}`;
-                    estadoGps.textContent = '✅ ¡Ubicación capturada correctamente!';
+                    if (campoUbicacion) {
+                        campoUbicacion.value = `https://www.google.com/maps?q=${lat},${lng}`;
+                    }
+                    if (estadoGps) {
+                        estadoGps.textContent = '✅ ¡Ubicación capturada correctamente en enlace de Google Maps!';
+                    }
+                    if (btnGps) {
+                        btnGps.disabled = false;
+                        btnGps.textContent = '✓ Ubicación lista';
+                    }
                 },
-                function (error) {
-                    estadoGps.textContent = '⚠️ No se pudo acceder a tu ubicación. Escríbela manualmente.';
+                function () {
+                    if (estadoGps) {
+                        estadoGps.textContent = '⚠️ No se pudo acceder a tu ubicación. Escríbela manualmente.';
+                    }
+                    if (btnGps) btnGps.disabled = false;
                 },
                 { enableHighAccuracy: true, timeout: 10000 }
             );
         }
 
-        // Validación del formulario en el envío
-        document.getElementById('formContacto').addEventListener('submit', function(e) {
-            const archivoInput = document.getElementById('fotoAdjunta');
-            const archivo = archivoInput.files[0];
-
-            if (!archivo) {
-                alert('Por favor adjunte una imagen de referencia.');
+        // Validación del formulario en el envío y prevención de doble clic
+        formContacto?.addEventListener('submit', function(e) {
+            if (formContacto.dataset.enviando === 'true') {
                 e.preventDefault();
                 return;
             }
 
-            const tiposPermitidos = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
-            if (!tiposPermitidos.includes(archivo.type)) {
-                alert('Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.');
+            const archivo = archivoInput && archivoInput.files ? archivoInput.files[0] : null;
+            const errorArchivo = validarArchivoImagen(archivo);
+
+            if (errorArchivo) {
+                alert(errorArchivo);
                 e.preventDefault();
                 return;
             }
 
-            const tamanoMaximo = 5 * 1024 * 1024; // 5 MB
-            if (archivo.size > tamanoMaximo) {
-                alert('La imagen excede el tamaño máximo permitido de 5 MB.');
-                e.preventDefault();
-                return;
+            formContacto.dataset.enviando = 'true';
+            if (btnEnviarContacto) {
+                btnEnviarContacto.disabled = true;
+                btnEnviarContacto.textContent = 'Enviando...';
             }
         });
     </script>

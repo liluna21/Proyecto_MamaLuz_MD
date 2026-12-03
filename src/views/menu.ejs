@@ -26,13 +26,15 @@
                 }
                 let catActual = (typeof categoriaActual !== 'undefined' && categoriaActual) ? categoriaActual : 'Todos';
                 const usrMenu = (typeof usuario !== 'undefined' && usuario && (usuario.usuario || usuario.correo || usuario.nombre || usuario.id_cliente)) ? usuario : null;
+                const listaProductos = (typeof productos !== 'undefined' && Array.isArray(productos)) ? productos : [];
+                const terminoBusquedaInicial = (typeof buscar !== 'undefined' && buscar) ? String(buscar).trim() : '';
                 %>
-                <div class="d-flex justify-content-between align-items-center mb-3 px-1">
+                <div class="d-flex justify-content-between align-items-center mb-3 px-1 flex-wrap gap-2">
                     <span class="badge bg-light text-dark fw-bold border p-2 shadow-sm" style="font-size: 0.85rem; border-color: #f1e1d0 !important;">
                         🔥 Tradición de Páramo y Fogón
                     </span>
-                    <a href="/carrito" class="btn btn-warning fw-bold text-dark px-4 py-2 shadow-sm rounded-pill" style="background-color: #f0ad4e; border-color: #eea236;">
-                        🛒 Ver Pedido (<%= totalItemsCount %>)
+                    <a href="/carrito" id="btnVerPedidoSuperior" class="btn btn-warning fw-bold text-dark px-4 py-2 shadow-sm rounded-pill" style="background-color: #f0ad4e; border-color: #eea236;">
+                        🛒 Ver Pedido (<span class="contador-pedido-menu"><%= totalItemsCount %></span>)
                     </a>
                 </div>
 
@@ -55,7 +57,7 @@
 
                 <!-- 🌟 BARRA DE NAVEGACIÓN RÁPIDA DE CATEGORÍAS (ESTILO RESTAURANTE) -->
                 <% 
-                const listaCategorias = [
+                const categoriasBase = [
                     "Combos & Menús", 
                     "Bebidas Calientes", 
                     "Fogón Tradicional", 
@@ -64,9 +66,15 @@
                     "Postres & Dulces", 
                     "Bebidas Frías"
                 ];
+                const categoriasExtras = Array.from(new Set(
+                    listaProductos
+                        .map(p => String(p.categoria || '').trim())
+                        .filter(cat => cat && !categoriasBase.includes(cat))
+                ));
+                const listaCategorias = categoriasBase.concat(categoriasExtras);
                 %>
 
-                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-4 py-3 px-3 bg-light rounded-pill border shadow-sm mx-auto" style="max-width: 900px; border-color: #f1e1d0 !important;">
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3 py-3 px-3 bg-light rounded-pill border shadow-sm mx-auto" style="max-width: 900px; border-color: #f1e1d0 !important;">
                     <a href="/menu" class="btn btn-sm <%= catActual === 'Todos' ? 'btn-dark fw-bold text-white' : 'btn-outline-dark text-dark' %> rounded-pill px-3 shadow-sm">
                         Menú Completo
                     </a>
@@ -79,11 +87,28 @@
                     <% }) %>
                 </div>
 
+                <!-- BUSCADOR RÁPIDO DE PLATOS EN TIEMPO REAL -->
+                <div class="mx-auto mb-4" style="max-width: 540px;">
+                    <div class="input-group input-group-sm shadow-sm">
+                        <span class="input-group-text bg-white border-end-0">🔍</span>
+                        <input
+                            type="search"
+                            id="buscadorPlatosMenu"
+                            class="form-control border-start-0"
+                            value="<%= terminoBusquedaInicial %>"
+                            placeholder="Buscar plato, bebida o ingrediente (ej. sango, trucha, mortiño)..."
+                            aria-label="Buscar plato en el menú"
+                        >
+                        <button type="button" id="btnLimpiarBusquedaMenu" class="btn btn-outline-secondary d-none">
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+
                 <!-- SECCIÓN DE PRODUCTOS EN CUADRÍCULA -->
                 <div class="text-start mb-4">
                     <% 
                     const categoriasAMostrar = (catActual === 'Todos') ? listaCategorias : [catActual];
-                    const listaProductos = (typeof productos !== 'undefined' && Array.isArray(productos)) ? productos : [];
                     %>
 
                     <% if (listaProductos.length === 0) { %>
@@ -94,155 +119,170 @@
                         </div>
                     <% } %>
 
+                    <div id="sinResultadosFiltroMenu" class="alert alert-light border text-center py-4 shadow-sm d-none" style="border-color: #f1e1d0 !important;">
+                        <p class="fw-bold text-dark mb-1">No encontramos platos que coincidan con tu búsqueda.</p>
+                        <p class="text-muted small mb-3">Intenta con otro término o limpia el filtro para ver todas las opciones.</p>
+                        <button type="button" id="btnMostrarTodoMenu" class="btn btn-sm btn-warning fw-bold rounded-pill px-4">Mostrar todo el menú</button>
+                    </div>
+
                     <% categoriasAMostrar.forEach((cat, idx) => { %>
-                        <% const productosDeCategoria = listaProductos.filter(p => p.categoria === cat); %>
+                        <% const productosDeCategoria = listaProductos.filter(p => String(p.categoria || 'Fogón Tradicional').trim() === cat); %>
                         <% if (productosDeCategoria.length > 0) { %>
                             
-                            <h5 id="cat-<%= idx %>" class="fw-bold text-dark mt-4 mb-3 ps-2 border-start border-4 border-warning pt-2" style="font-size: 1.15rem; color: #5c3317;"><%= cat %></h5>
+                            <section class="bloque-categoria-menu" data-categoria="<%= cat %>">
+                                <h5 id="cat-<%= idx %>" class="fw-bold text-dark mt-4 mb-3 ps-2 border-start border-4 border-warning pt-2" style="font-size: 1.15rem; color: #5c3317;"><%= cat %></h5>
 
-                            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3 mb-4">
-                                <% productosDeCategoria.forEach(prod => { %>
-                                    <% 
-                                        const stockDisponible = (typeof prod.stock === 'number' && !Number.isNaN(prod.stock)) ? prod.stock : 20;
-                                        const sinStock = stockDisponible <= 0;
-                                        const maxPermitido = sinStock ? 0 : Math.min(20, stockDisponible);
-                                    %>
-                                    <div class="col">
-                                        <div class="card h-100 shadow-sm border text-center p-2 d-flex flex-column justify-content-between" style="border-radius: 12px; background-color: #ffffff; border-color: #f1e1d0 !important;">
-                                            <div>
-                                                <% if (prod.imagen) { %>
-                                                    <img src="<%= prod.imagen %>" alt="<%= prod.nombre %>" class="img-fluid img-plato-menu rounded mb-2 shadow-sm" style="height: 180px; width: 100%; object-fit: cover;">
-                                                <% } %>
-                                                
-                                                <% 
-                                                    let matchParentesis = prod.nombre.match(/^(.*?)\s*(\(.*\))$/);
-                                                    let tituloPlato = matchParentesis ? matchParentesis[1].trim() : prod.nombre;
-                                                    let descPlato = matchParentesis ? matchParentesis[2].trim() : '';
-                                                %>
-                                                <h6 class="fw-bold text-dark mb-1" style="font-size: 0.85rem; min-height: 38px; display: flex; align-items: center; justify-content: center;"><%= tituloPlato %></h6>
-                                                <% if (descPlato) { %>
-                                                    <small class="text-muted fw-normal d-block mb-2" style="font-size: 0.72rem; line-height: 1.1;"><%= descPlato %></small>
-                                                <% } %>
+                                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3 mb-4">
+                                    <% productosDeCategoria.forEach(prod => { %>
+                                        <% 
+                                            const stockDisponible = (typeof prod.stock === 'number' && !Number.isNaN(prod.stock)) ? prod.stock : 20;
+                                            const sinStock = stockDisponible <= 0;
+                                            const maxPermitido = sinStock ? 0 : Math.min(20, stockDisponible);
+                                            const precioPlato = Math.max(0, Number(prod.precio_venta ?? prod.precio ?? 0));
+                                            const idProductoMenu = prod.id_productos || prod.id || '';
+                                        %>
+                                        <div class="col tarjeta-plato-menu" data-busqueda="<%= `${prod.nombre || ''} ${cat}`.toLowerCase() %>">
+                                            <div class="card h-100 shadow-sm border text-center p-2 d-flex flex-column justify-content-between" style="border-radius: 12px; background-color: #ffffff; border-color: #f1e1d0 !important;">
+                                                <div>
+                                                    <% if (prod.imagen) { %>
+                                                        <img src="<%= prod.imagen %>" alt="<%= prod.nombre %>" class="img-fluid img-plato-menu rounded mb-2 shadow-sm" style="height: 180px; width: 100%; object-fit: cover;">
+                                                    <% } %>
+                                                    
+                                                    <% 
+                                                        let matchParentesis = String(prod.nombre || '').match(/^(.*?)\s*(\(.*\))$/);
+                                                        let tituloPlato = matchParentesis ? matchParentesis[1].trim() : String(prod.nombre || '');
+                                                        let descPlato = matchParentesis ? matchParentesis[2].trim() : '';
+                                                    %>
+                                                    <h6 class="fw-bold text-dark mb-1" style="font-size: 0.85rem; min-height: 38px; display: flex; align-items: center; justify-content: center;"><%= tituloPlato %></h6>
+                                                    <% if (descPlato) { %>
+                                                        <small class="text-muted fw-normal d-block mb-2" style="font-size: 0.72rem; line-height: 1.1;"><%= descPlato %></small>
+                                                    <% } %>
 
-                                                <p class="text-success fw-bold mb-1 fs-6">$<%= Number(prod.precio || 0).toLocaleString('es-CO') %></p>
+                                                    <p class="text-success fw-bold mb-1 fs-6">$<%= precioPlato.toLocaleString('es-CO') %></p>
 
-                                                <% if (sinStock) { %>
-                                                    <span class="badge bg-danger mb-2" style="font-size: 0.7rem;">Agotado por hoy</span>
-                                                <% } else if (stockDisponible <= 5) { %>
-                                                    <span class="badge bg-warning text-dark mb-2" style="font-size: 0.7rem;">¡Últimas <%= stockDisponible %> porciones!</span>
-                                                <% } %>
+                                                    <% if (sinStock) { %>
+                                                        <span class="badge bg-danger mb-2" style="font-size: 0.7rem;">Agotado por hoy</span>
+                                                    <% } else if (stockDisponible <= 5) { %>
+                                                        <span class="badge bg-warning text-dark mb-2" style="font-size: 0.7rem;">¡Últimas <%= stockDisponible %> porciones!</span>
+                                                    <% } %>
+                                                </div>
+
+                                                <form action="/pedir" method="POST" class="m-0 pt-2 border-top text-start form-pedir-menu"
+                                                      data-id-producto="<%= idProductoMenu %>"
+                                                      data-categoria-producto="<%= cat %>"
+                                                      data-precio-producto="<%= precioPlato %>"
+                                                      data-imagen-producto="<%= prod.imagen || '/img/logo_mamaluz.png' %>">
+                                                    <input type="hidden" name="id_productos" value="<%= idProductoMenu %>">
+                                                    <input type="hidden" name="plato" value="<%= prod.nombre %>">
+                                                    
+                                                    <!-- 🍓 SELECCIÓN DINÁMICA DE SABORES Y DETALLES DEL PEDIDO -->
+                                                    <% if (String(prod.nombre || '').toLowerCase().includes('mortiño o fresa') || String(prod.nombre || '').toLowerCase().includes('fresa/mortiño')) { %>
+                                                        <div class="mb-2">
+                                                            <label class="form-label mb-1 text-muted fw-bold" style="font-size: 0.75rem;">Sabor preferido:</label>
+                                                            <select name="opcionSabor" class="form-select form-select-sm" style="font-size: 0.78rem;" <%= sinStock ? 'disabled' : '' %>>
+                                                                <option value="Mortiño">🍇 Mortiño</option>
+                                                                <option value="Fresa">🍓 Fresa</option>
+                                                            </select>
+                                                        </div>
+                                                    <% } else if (String(prod.nombre || '').toLowerCase().includes('manjar blanco')) { %>
+                                                        <div class="mb-2">
+                                                            <label class="form-label mb-1 text-muted fw-bold" style="font-size: 0.75rem;">Tipo de Consistencia:</label>
+                                                            <select name="opcionSabor" class="form-select form-select-sm" style="font-size: 0.78rem;" <%= sinStock ? 'disabled' : '' %>>
+                                                                <option value="Cortado">🧀 Cortado</option>
+                                                                <option value="Liso">🥄 Liso</option>
+                                                            </select>
+                                                        </div>
+                                                    <% } %>
+
+                                                    <!-- 📝 NOTA U OBSERVACIÓN INDIVIDUALIZADA PRODUCTO POR PRODUCTO -->
+                                                    <% 
+                                                        let placeholderObs = "Ej: Bien caliente, por favor...";
+                                                        let nombreLower = String(prod.nombre || '').toLowerCase();
+
+                                                        // --- Combos & Menús ---
+                                                        if (nombreLower.includes('plato ejecutivo de páramo')) {
+                                                            placeholderObs = "Ej: Sopa sin cilantro, carne bien asada...";
+                                                        } else if (nombreLower.includes('combo familiar del fogón')) {
+                                                            placeholderObs = "Ej: Caldo bien caliente, papas fritas crujientes...";
+                                                        } else if (nombreLower.includes('pescado campesino páramo')) {
+                                                            placeholderObs = "Ej: Trucha crujiente, papas bien cocidas...";
+                                                        
+                                                        // --- Fogón Tradicional ---
+                                                        } else if (nombreLower.includes('sango de páramo')) {
+                                                            placeholderObs = "Ej: Con harto sango, sin cebolla larga...";
+                                                        } else if (nombreLower.includes('mote tradicional')) {
+                                                            placeholderObs = "Ej: Caldo bien caliente, carne de cerdo bien cocida...";
+                                                        } else if (nombreLower.includes('caldo páramuno')) {
+                                                            placeholderObs = "Ej: Caldo bien caliente, pechuga de gallina criolla...";
+                                                        
+                                                        // --- Bebidas Calientes ---
+                                                        } else if (nombreLower.includes('café de origen')) {
+                                                            placeholderObs = "Ej: Café cargado, pan de maíz bien tostadito...";
+                                                        } else if (nombreLower.includes('agua de panela')) {
+                                                            placeholderObs = "Ej: Panela baja en dulce, bastante queso campesino...";
+                                                        
+                                                        // --- Amasijos ---
+                                                        } else if (nombreLower.includes('pan de maíz tradicional')) {
+                                                            placeholderObs = "Ej: Pan bien caliente y doradito...";
+                                                        } else if (nombreLower.includes('masa de maíz frita')) {
+                                                            placeholderObs = "Ej: Poca cuajada, Masa bien frita...";
+                                                        } else if (nombreLower.includes('hojaldra')) {
+                                                            placeholderObs = "Ej: Hojaldras bien crocantes y calientes...";
+                                                        } else if (nombreLower.includes('pandebonos y 2 almojábanas')) {
+                                                            placeholderObs = "Ej: Hornear un poco más para que queden doraditos...";
+                                                        } else if (nombreLower.includes('empanadas de pipián')) {
+                                                            placeholderObs = "Ej: Empanadas bien tostadas, ají de maní por separado...";
+                                                        
+                                                        // --- Adicionales ---
+                                                        } else if (nombreLower.includes('cuajada fresca o queso')) {
+                                                            placeholderObs = "Ej: Cortar en trozos medianos, plato separado...";
+                                                        } else if (nombreLower.includes('ají de maní')) {
+                                                            placeholderObs = "Ej: Ají bien picante, recipiente aparte...";
+                                                        
+                                                        // --- Postres & Dulces ---
+                                                        } else if (nombreLower.includes('mermelada de mortiño')) {
+                                                            placeholderObs = "Ej: Dulce en su punto, poco espesa...";
+                                                        } else if (nombreLower.includes('mermelada de fresa')) {
+                                                            placeholderObs = "Ej: Baja en dulce, espesa...";
+                                                        } else if (nombreLower.includes('torta casera')) {
+                                                            placeholderObs = "Ej: Porción gruesa, baja en dulce...";
+                                                        } else if (nombreLower.includes('manjar blanco')) {
+                                                            placeholderObs = "Ej: Consistencia suave, bien sellado...";
+                                                        
+                                                        // --- Bebidas Frías ---
+                                                        } else if (nombreLower.includes('helado artesanal')) {
+                                                            placeholderObs = "Ej: Servir en vaso térmico con cuchara...";
+                                                        } else if (nombreLower.includes('sorbete frío')) {
+                                                            placeholderObs = "Ej: Bajo en azúcar, bien espeso...";
+                                                        } else if (nombreLower.includes('jugo frío')) {
+                                                            placeholderObs = "Ej: Poco hielo, sin azúcar...";
+                                                        }
+                                                    %>
+                                                    <div class="mb-2">
+                                                        <input type="text" name="observacionPlato" placeholder="<%= placeholderObs %>" maxlength="140" class="form-control form-control-sm bg-light" style="font-size: 0.75rem;" <%= sinStock ? 'disabled' : '' %>>
+                                                    </div>
+
+                                                    <div class="input-group input-group-sm mb-2 justify-content-center">
+                                                        <span class="input-group-text bg-light text-muted fw-bold" style="font-size: 0.75rem;">Cant:</span>
+                                                        <input type="number" name="cantidad" value="<%= sinStock ? 0 : 1 %>" min="<%= sinStock ? 0 : 1 %>" max="<%= maxPermitido %>" class="form-control text-center fw-bold" style="max-width: 65px; font-size: 0.85rem;" <%= sinStock ? 'disabled' : '' %>>
+                                                    </div>
+
+                                                    <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill shadow-sm btn-sm py-1 btn-agregar-plato-menu" style="background-color: #198754; font-size: 0.8rem;" <%= sinStock ? 'disabled' : '' %>>
+                                                        <%= sinStock ? 'Agotado' : '🛒 Agregar al carrito' %>
+                                                    </button>
+                                                </form>
                                             </div>
-
-                                            <form action="/pedir" method="POST" class="m-0 pt-2 border-top text-start">
-                                                <input type="hidden" name="plato" value="<%= prod.nombre %>">
-                                                
-                                                <!-- 🍓 SELECCIÓN DINÁMICA DE SABORES Y DETALLES DEL PEDIDO -->
-                                                <% if (prod.nombre.toLowerCase().includes('mortiño o fresa') || prod.nombre.toLowerCase().includes('fresa/mortiño')) { %>
-                                                    <div class="mb-2">
-                                                        <label class="form-label mb-1 text-muted fw-bold" style="font-size: 0.75rem;">Sabor preferido:</label>
-                                                        <select name="opcionSabor" class="form-select form-select-sm" style="font-size: 0.78rem;" <%= sinStock ? 'disabled' : '' %>>
-                                                            <option value="Mortiño">🍇 Mortiño</option>
-                                                            <option value="Fresa">🍓 Fresa</option>
-                                                        </select>
-                                                    </div>
-                                                <% } else if (prod.nombre.toLowerCase().includes('manjar blanco')) { %>
-                                                    <div class="mb-2">
-                                                        <label class="form-label mb-1 text-muted fw-bold" style="font-size: 0.75rem;">Tipo de Consistencia:</label>
-                                                        <select name="opcionSabor" class="form-select form-select-sm" style="font-size: 0.78rem;" <%= sinStock ? 'disabled' : '' %>>
-                                                            <option value="Cortado">🧀 Cortado</option>
-                                                            <option value="Liso">🥄 Liso</option>
-                                                        </select>
-                                                    </div>
-                                                <% } %>
-
-                                                <!-- 📝 NOTA U OBSERVACIÓN INDIVIDUALIZADA PRODUCTO POR PRODUCTO -->
-                                                <% 
-                                                    let placeholderObs = "Ej: Bien caliente, por favor...";
-                                                    let nombreLower = prod.nombre.toLowerCase();
-
-                                                    // --- Combos & Menús ---
-                                                    if (nombreLower.includes('plato ejecutivo de páramo')) {
-                                                        placeholderObs = "Ej: Sopa sin cilantro, carne bien asada...";
-                                                    } else if (nombreLower.includes('combo familiar del fogón')) {
-                                                        placeholderObs = "Ej: Caldo bien caliente, papas fritas crujientes...";
-                                                    } else if (nombreLower.includes('pescado campesino páramo')) {
-                                                        placeholderObs = "Ej: Trucha crujiente, papas bien cocidas...";
-                                                    
-                                                    // --- Fogón Tradicional ---
-                                                    } else if (nombreLower.includes('sango de páramo')) {
-                                                        placeholderObs = "Ej: Con harto sango, sin cebolla larga...";
-                                                    } else if (nombreLower.includes('mote tradicional')) {
-                                                        placeholderObs = "Ej: Caldo bien caliente, carne de cerdo bien cocida...";
-                                                    } else if (nombreLower.includes('caldo páramuno')) {
-                                                        placeholderObs = "Ej: Caldo bien caliente, pechuga de gallina criolla...";
-                                                    
-                                                    // --- Bebidas Calientes ---
-                                                    } else if (nombreLower.includes('café de origen')) {
-                                                        placeholderObs = "Ej: Café cargado, pan de maíz bien tostadito...";
-                                                    } else if (nombreLower.includes('agua de panela')) {
-                                                        placeholderObs = "Ej: Panela baja en dulce, bastante queso campesino...";
-                                                    
-                                                    // --- Amasijos ---
-                                                    } else if (nombreLower.includes('pan de maíz tradicional')) {
-                                                        placeholderObs = "Ej: Pan bien caliente y doradito...";
-                                                    } else if (nombreLower.includes('masa de maíz frita')) {
-                                                        placeholderObs = "Ej: Poca cuajada, Masa bien frita...";
-                                                    } else if (nombreLower.includes('hojaldra')) {
-                                                        placeholderObs = "Ej: Hojaldras bien crocantes y calientes...";
-                                                    } else if (nombreLower.includes('pandebonos y 2 almojábanas')) {
-                                                        placeholderObs = "Ej: Hornear un poco más para que queden doraditos...";
-                                                    } else if (nombreLower.includes('empanadas de pipián')) {
-                                                        placeholderObs = "Ej: Empanadas bien tostadas, ají de maní por separado...";
-                                                    
-                                                    // --- Adicionales ---
-                                                    } else if (nombreLower.includes('cuajada fresca o queso')) {
-                                                        placeholderObs = "Ej: Cortar en trozos medianos, plato separado...";
-                                                    } else if (nombreLower.includes('ají de maní')) {
-                                                        placeholderObs = "Ej: Ají bien picante, recipiente aparte...";
-                                                    
-                                                    // --- Postres & Dulces ---
-                                                    } else if (nombreLower.includes('mermelada de mortiño')) {
-                                                        placeholderObs = "Ej: Dulce en su punto, poco espesa...";
-                                                    } else if (nombreLower.includes('mermelada de fresa')) {
-                                                        placeholderObs = "Ej: Baja en dulce, espesa...";
-                                                    } else if (nombreLower.includes('torta casera')) {
-                                                        placeholderObs = "Ej: Porción gruesa, baja en dulce...";
-                                                    } else if (nombreLower.includes('manjar blanco')) {
-                                                        placeholderObs = "Ej: Consistencia suave, bien sellado...";
-                                                    
-                                                    // --- Bebidas Frías ---
-                                                    } else if (nombreLower.includes('helado artesanal')) {
-                                                        placeholderObs = "Ej: Servir en vaso térmico con cuchara...";
-                                                    } else if (nombreLower.includes('sorbete frío')) {
-                                                        placeholderObs = "Ej: Bajo en azúcar, bien espeso...";
-                                                    } else if (nombreLower.includes('jugo frío')) {
-                                                        placeholderObs = "Ej: Poco hielo, sin azúcar...";
-                                                    }
-                                                %>
-                                                <div class="mb-2">
-                                                    <input type="text" name="observacionPlato" placeholder="<%= placeholderObs %>" maxlength="140" class="form-control form-control-sm bg-light" style="font-size: 0.75rem;" <%= sinStock ? 'disabled' : '' %>>
-                                                </div>
-
-                                                <div class="input-group input-group-sm mb-2 justify-content-center">
-                                                    <span class="input-group-text bg-light text-muted fw-bold" style="font-size: 0.75rem;">Cant:</span>
-                                                    <input type="number" name="cantidad" value="<%= sinStock ? 0 : 1 %>" min="<%= sinStock ? 0 : 1 %>" max="<%= maxPermitido %>" class="form-control text-center fw-bold" style="max-width: 65px; font-size: 0.85rem;" <%= sinStock ? 'disabled' : '' %>>
-                                                </div>
-
-                                                <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill shadow-sm btn-sm py-1" style="background-color: #198754; font-size: 0.8rem;" <%= sinStock ? 'disabled' : '' %>>
-                                                    <%= sinStock ? 'Agotado' : '🛒 Agregar al carrito' %>
-                                                </button>
-                                            </form>
                                         </div>
-                                    </div>
-                                <% }) %>
-                            </div>
+                                    <% }) %>
+                                </div>
+                            </section>
                         <% } %>
                     <% }) %>
                 </div>
 
                 <div class="mt-3 d-flex flex-wrap justify-content-center gap-2">
-                    <a href="/carrito" class="btn btn-warning px-4 py-2 rounded-pill fw-bold shadow-sm text-dark">
-                        🛒 Ir a Finalizar Pedido (<%= totalItemsCount %>)
+                    <a href="/carrito" id="btnVerPedidoInferior" class="btn btn-warning px-4 py-2 rounded-pill fw-bold shadow-sm text-dark">
+                        🛒 Ir a Finalizar Pedido (<span class="contador-pedido-menu"><%= totalItemsCount %></span>)
                     </a>
                     <% if (usrMenu) { %>
                         <a href="/cerrar-sesion" class="btn btn-outline-danger px-4 py-2 rounded-pill fw-bold shadow-sm">Cerrar Sesión</a>
@@ -254,21 +294,215 @@
 
     </main>
 
+    <!-- Notificación flotante de confirmación -->
+    <div id="toastMenuAgregado" class="position-fixed bottom-0 end-0 m-3 px-4 py-2 rounded-pill bg-success text-white fw-semibold shadow d-none" style="z-index: 1090;">
+        Agregado al pedido.
+    </div>
+
     <script>
         (function () {
             const params = new URLSearchParams(window.location.search);
             const alerta = document.getElementById("alertaMenuCliente");
-            if (!alerta) return;
+            const inputBuscador = document.getElementById("buscadorPlatosMenu");
+            const btnLimpiarBusqueda = document.getElementById("btnLimpiarBusquedaMenu");
+            const btnMostrarTodo = document.getElementById("btnMostrarTodoMenu");
+            const avisoSinResultados = document.getElementById("sinResultadosFiltroMenu");
+            const toastMenu = document.getElementById("toastMenuAgregado");
 
-            if (params.get("acceso") === "restringido") {
-                alerta.textContent = "Esta sección es exclusiva del administrador. Aquí puedes explorar el menú y realizar tu pedido.";
-                alerta.classList.remove("d-none");
-            } else if (params.get("agregado") === "1") {
-                alerta.classList.remove("alert-warning");
-                alerta.classList.add("alert-success");
-                alerta.textContent = "✅ Plato agregado a tu pedido correctamente.";
-                alerta.classList.remove("d-none");
+            let timeoutToast = null;
+
+            function mostrarToastMenu(texto, esError = false) {
+                if (!toastMenu) return;
+                toastMenu.textContent = texto;
+                toastMenu.classList.remove("d-none", "bg-success", "bg-danger");
+                toastMenu.classList.add(esError ? "bg-danger" : "bg-success");
+                clearTimeout(timeoutToast);
+                timeoutToast = setTimeout(() => {
+                    toastMenu.classList.add("d-none");
+                }, 2600);
             }
+
+            function actualizarContadoresPedido(totalItems) {
+                const totalNum = Number(totalItems);
+                if (!Number.isFinite(totalNum)) return;
+
+                document.querySelectorAll(".contador-pedido-menu").forEach((el) => {
+                    el.textContent = String(totalNum);
+                });
+
+                const badgeNav = document.getElementById("badgeCarritoNav");
+                if (badgeNav) {
+                    badgeNav.textContent = String(totalNum);
+                    badgeNav.classList.toggle("d-none", totalNum <= 0);
+                }
+
+                document.querySelectorAll(".badge-carrito, #contadorCarrito, [data-carrito-count]").forEach((el) => {
+                    el.textContent = String(totalNum);
+                    if (el.classList.contains("d-none") && totalNum > 0) {
+                        el.classList.remove("d-none");
+                    }
+                });
+            }
+
+            if (alerta) {
+                if (params.get("acceso") === "restringido") {
+                    alerta.textContent = "Esta sección es exclusiva del administrador. Aquí puedes explorar el menú y realizar tu pedido.";
+                    alerta.classList.remove("d-none");
+                } else if (params.get("agregado") === "1") {
+                    alerta.classList.remove("alert-warning");
+                    alerta.classList.add("alert-success");
+                    alerta.textContent = "✅ Plato agregado a tu pedido correctamente.";
+                    alerta.classList.remove("d-none");
+                }
+            }
+
+            function filtrarPlatosMenu() {
+                if (!inputBuscador) return;
+                const termino = (inputBuscador.value || "").toLowerCase().trim();
+                btnLimpiarBusqueda?.classList.toggle("d-none", termino.length === 0);
+
+                const bloquesCategoria = document.querySelectorAll(".bloque-categoria-menu");
+                let totalTarjetasVisibles = 0;
+
+                bloquesCategoria.forEach((bloque) => {
+                    const tarjetas = bloque.querySelectorAll(".tarjeta-plato-menu");
+                    let visiblesEnCategoria = 0;
+
+                    tarjetas.forEach((tarjeta) => {
+                        const textoTarjeta = (tarjeta.dataset.busqueda || tarjeta.textContent || "").toLowerCase();
+                        const coincide = !termino || textoTarjeta.includes(termino);
+                        tarjeta.classList.toggle("d-none", !coincide);
+                        if (coincide) {
+                            visiblesEnCategoria++;
+                            totalTarjetasVisibles++;
+                        }
+                    });
+
+                    bloque.classList.toggle("d-none", visiblesEnCategoria === 0);
+                });
+
+                if (avisoSinResultados) {
+                    const hayBloques = bloquesCategoria.length > 0;
+                    avisoSinResultados.classList.toggle("d-none", !hayBloques || totalTarjetasVisibles > 0);
+                }
+            }
+
+            if (inputBuscador) {
+                const buscarUrl = (params.get("buscar") || "").trim();
+                if (!inputBuscador.value && buscarUrl) {
+                    inputBuscador.value = buscarUrl;
+                }
+                inputBuscador.addEventListener("input", filtrarPlatosMenu);
+                filtrarPlatosMenu();
+            }
+
+            btnLimpiarBusqueda?.addEventListener("click", () => {
+                if (!inputBuscador) return;
+                inputBuscador.value = "";
+                filtrarPlatosMenu();
+                inputBuscador.focus();
+            });
+
+            btnMostrarTodo?.addEventListener("click", () => {
+                if (!inputBuscador) return;
+                inputBuscador.value = "";
+                filtrarPlatosMenu();
+            });
+
+            // Envío asíncrono de pedidos para mantener posición en el menú y actualizar contadores al instante
+            document.querySelectorAll(".form-pedir-menu").forEach((form) => {
+                form.addEventListener("submit", async (e) => {
+                    if (!window.fetch) return;
+                    e.preventDefault();
+
+                    if (form.dataset.enviando === "true") return;
+
+                    const formData = new FormData(form);
+                    const plato = String(formData.get("plato") || "").trim();
+                    const cantidad = Number(formData.get("cantidad") || 1);
+                    const opcionSabor = String(formData.get("opcionSabor") || "").trim();
+                    const observacionPlato = String(formData.get("observacionPlato") || "").trim().slice(0, 140);
+                    const idProductos = String(formData.get("id_productos") || form.dataset.idProducto || "").trim();
+                    const maxCant = Number(form.querySelector('input[name="cantidad"]')?.max || 20);
+
+                    if (!plato || !Number.isInteger(cantidad) || cantidad < 1 || cantidad > maxCant) {
+                        mostrarToastMenu("⚠️ Selecciona una cantidad válida dentro del stock disponible.", true);
+                        return;
+                    }
+
+                    const btnSubmit = form.querySelector(".btn-agregar-plato-menu");
+                    const textoOriginal = btnSubmit ? btnSubmit.innerHTML : "🛒 Agregar al carrito";
+                    form.dataset.enviando = "true";
+                    if (btnSubmit) {
+                        btnSubmit.disabled = true;
+                        btnSubmit.innerHTML = "Agregando...";
+                    }
+
+                    try {
+                        const respuesta = await fetch(form.action, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Accept": "application/json"
+                            },
+                            credentials: "same-origin",
+                            body: JSON.stringify({
+                                id_productos: idProductos || undefined,
+                                plato,
+                                nombre: plato,
+                                opcionSabor,
+                                observacionPlato,
+                                cantidad
+                            })
+                        });
+
+                        const contentType = respuesta.headers.get("content-type") || "";
+                        if (!contentType.includes("application/json")) {
+                            form.submit();
+                            return;
+                        }
+
+                        const resultado = await respuesta.json().catch(() => ({}));
+                        if (!respuesta.ok || resultado.ok === false) {
+                            throw new Error(resultado.mensaje || "No se pudo agregar el plato al pedido.");
+                        }
+
+                        if (resultado.totalItems !== undefined) {
+                            actualizarContadoresPedido(resultado.totalItems);
+                        } else {
+                            const actual = Number(document.querySelector(".contador-pedido-menu")?.textContent || 0);
+                            actualizarContadoresPedido(actual + cantidad);
+                        }
+
+                        const inputObs = form.querySelector('input[name="observacionPlato"]');
+                        const inputCant = form.querySelector('input[name="cantidad"]');
+                        if (inputObs) inputObs.value = "";
+                        if (inputCant) inputCant.value = "1";
+
+                        if (btnSubmit) {
+                            btnSubmit.innerHTML = "✔️ Agregado";
+                            btnSubmit.style.backgroundColor = "#146c43";
+                            setTimeout(() => {
+                                btnSubmit.innerHTML = textoOriginal;
+                                btnSubmit.style.backgroundColor = "#198754";
+                            }, 1600);
+                        }
+
+                        const detalleSabor = opcionSabor ? ` (${opcionSabor})` : "";
+                        mostrarToastMenu(`🛒 Agregado: ${cantidad}x ${plato}${detalleSabor}`);
+                    } catch (err) {
+                        if (btnSubmit) {
+                            btnSubmit.innerHTML = textoOriginal;
+                        }
+                        mostrarToastMenu(`❌ ${err.message || "Error al agregar al carrito."}`, true);
+                    } finally {
+                        form.dataset.enviando = "false";
+                        if (btnSubmit) {
+                            btnSubmit.disabled = false;
+                        }
+                    }
+                });
+            });
         })();
     </script>
 

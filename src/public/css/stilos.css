@@ -184,6 +184,7 @@ body.login {
 .img-fit-contain {
   object-fit: contain !important;
   background-color: #fcf8f5;
+  transition: transform 0.3s ease-in-out;
 }
 
 /* Estilo uniforme y tamaño cercano para las fotos de los platos en el menú */
@@ -196,7 +197,7 @@ body.login {
 }
 
 /* Efecto de zoom suave al pasar el cursor sobre las imágenes del menú */
-.card img.img-fit-contain,
+.card img.img-fit-contain:hover,
 .card img.img-plato-menu:hover {
   transform: scale(1.05);
 }
@@ -269,6 +270,7 @@ body.modo-nocturno-contraste .text-light,
 body.modo-nocturno-contraste .text-muted,
 body.modo-nocturno-contraste .text-muted-custom,
 body.modo-nocturno-contraste .text-secondary,
+body.modo-nocturno-contraste .text-dark,
 body.modo-nocturno-contraste p,
 body.modo-nocturno-contraste span,
 body.modo-nocturno-contraste small,
@@ -280,9 +282,30 @@ body.modo-nocturno-contraste li {
 body.modo-nocturno-contraste .card,
 body.modo-nocturno-contraste .login-card,
 body.modo-nocturno-contraste .list-group-item,
-body.modo-nocturno-contraste .dropdown-menu {
+body.modo-nocturno-contraste .dropdown-menu,
+body.modo-nocturno-contraste .modal-content,
+body.modo-nocturno-contraste .bg-white,
+body.modo-nocturno-contraste .bg-light {
   background-color: #241912 !important;
   color: #fff8ee !important;
+  border-color: #6d4127 !important;
+}
+
+body.modo-nocturno-contraste .table {
+  color: #fff8ee !important;
+  border-color: #6d4127 !important;
+}
+
+body.modo-nocturno-contraste .table > :not(caption) > * > * {
+  background-color: #241912 !important;
+  color: #fff8ee !important;
+  border-color: #6d4127 !important;
+}
+
+body.modo-nocturno-contraste .badge.bg-light,
+body.modo-nocturno-contraste .alert-light {
+  background-color: #2d1f16 !important;
+  color: #ffd98e !important;
   border-color: #6d4127 !important;
 }
 
@@ -321,6 +344,12 @@ body.modo-nocturno-contraste .btn-outline-warning:hover {
   color: #ffffff !important;
 }
 
+body.modo-nocturno-contraste .btn-outline-dark,
+body.modo-nocturno-contraste .btn-outline-secondary {
+  color: #fff8ee !important;
+  border-color: #8d6e63 !important;
+}
+
 body.modo-nocturno-contraste .img-fit-contain,
 body.modo-nocturno-contraste .img-plato-menu {
   background-color: #241912 !important;
@@ -351,9 +380,10 @@ nav form {
 /* ========================================================================== */
 @media (max-width: 768px) {
     
-    /* 1. Ajustes globales de contenedores */
+    /* 1. Ajustes globales de contenedores sin pisar padding-top del encabezado fijo */
     body {
-        padding: 5px;
+        padding-left: 5px;
+        padding-right: 5px;
         overflow-x: hidden;
     }
 
@@ -367,16 +397,35 @@ nav form {
         box-sizing: border-box;
     }
 
-    /* 2. Formularios, inputs y botones táctiles */
-    form input,
+    /* 2. Formularios, inputs y botones táctiles (preservando .input-group en línea) */
+    form input:not([type="checkbox"]):not([type="radio"]),
     form select,
     form textarea,
-    form button,
     .form-control,
     .form-select {
+        font-size: 16px !important; /* Previene zoom automático en iOS */
+    }
+
+    form > input:not([type="checkbox"]):not([type="radio"]),
+    form > select,
+    form > textarea,
+    form > button {
         width: 100% !important;
         box-sizing: border-box;
-        font-size: 16px !important; /* Previene zoom automático en iOS */
+    }
+
+    .input-group {
+        flex-wrap: nowrap !important;
+    }
+
+    .input-group > .form-control {
+        width: 1% !important;
+        flex: 1 1 auto !important;
+    }
+
+    .input-group > .btn {
+        width: auto !important;
+        flex: 0 0 auto !important;
     }
 
     /* 3. Botones de modalidad de entrega en el menú (Domicilio, En Mesa, Llevar) */
@@ -412,11 +461,8 @@ nav form {
         height: auto !important;
     }
 
-    /* 6. Barra de navegación superior */
-    nav .navbar-nav,
-    .navbar,
-    header {
-        flex-direction: column;
+    /* 6. Barra de navegación superior respetando el colapso de Bootstrap */
+    nav .navbar-nav {
         text-align: center;
     }
 }

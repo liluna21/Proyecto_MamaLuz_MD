@@ -80,6 +80,12 @@
                     <ul class="list-group list-group-flush mb-3">
                         <% itemsComprados.forEach(item => { %>
                             <%
+                                const idItemStr = String(item.id_producto || item.id_item || '').trim();
+                                const esExperiencia = Boolean(
+                                    item.esExperiencia ||
+                                    item.tipo === 'experiencia' ||
+                                    /^(agro|cabana|pecuario)-/i.test(idItemStr)
+                                );
                                 const cantItem = Math.max(1, Number(item.cantidad || 1));
                                 const precioItem = Math.max(0, Number(item.precio || 0));
                                 const subtotalItem = cantItem * precioItem;
@@ -87,6 +93,9 @@
                             <li class="list-group-item d-flex justify-content-between align-items-center bg-transparent">
                                 <div>
                                     <strong><%= item.plato %></strong>
+                                    <% if (esExperiencia) { %>
+                                        <span class="badge bg-warning text-dark ms-1" style="font-size: 0.7rem;">Experiencia</span>
+                                    <% } %>
                                     <% if (item.opcionSabor) { %>
                                         <div class="small text-danger fw-bold mt-1">✨ <%= item.opcionSabor %></div>
                                     <% } %>
@@ -98,7 +107,7 @@
                                     <% } %>
                                 </div>
                                 <div class="text-end">
-                                    <span class="badge bg-secondary rounded-pill d-block mb-1">Cantidad: <%= cantItem %></span>
+                                    <span class="badge bg-secondary rounded-pill d-block mb-1"><%= esExperiencia ? 'Cupos' : 'Cantidad' %>: <%= cantItem %></span>
                                     <% if (subtotalItem > 0) { %>
                                         <span class="small fw-bold text-success">$<%= subtotalItem.toLocaleString('es-CO') %></span>
                                     <% } %>
@@ -136,10 +145,13 @@
                 <% } %>
             </div>
 
-            <div class="text-center">
+            <div class="d-flex flex-wrap justify-content-center gap-2 text-center d-print-none">
                 <a href="/menu" class="btn btn-warning fw-bold rounded-pill px-5 shadow text-dark" style="background-color: #d99b26; border: none;">
                     Hacer Nuevo Pedido / Volver al Menú
                 </a>
+                <button type="button" onclick="window.print()" class="btn btn-outline-dark fw-semibold rounded-pill px-4">
+                    🖨️ Imprimir / Guardar Comprobante
+                </button>
             </div>
         </div>
     </div>
@@ -150,8 +162,16 @@
         document.addEventListener('DOMContentLoaded', () => {
             try {
                 localStorage.removeItem('cuponCanjeadoMamaLuz');
+                localStorage.removeItem('carritoMamaLuz');
+                localStorage.removeItem('carrito');
             } catch (e) {
                 // Ignorar errores de almacenamiento local
+            }
+
+            const badgeNav = document.getElementById('badgeCarritoNav');
+            if (badgeNav) {
+                badgeNav.textContent = '0';
+                badgeNav.classList.add('d-none');
             }
         });
     </script>

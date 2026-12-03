@@ -30,6 +30,7 @@
                     type="text"
                     id="inputNuevoTermino"
                     class="form-control"
+                    maxlength="80"
                     placeholder="Agregar término (ej. Sango, Papa guata, Queso campesino)..."
                     aria-label="Agregar término de búsqueda"
                 >
@@ -49,7 +50,7 @@
                 <% if (listaBusquedas.length > 0) { %>
                     <% listaBusquedas.forEach(termino => { %>
                         <li class="list-group-item d-flex justify-content-between align-items-center gap-2" data-termino="<%= termino %>">
-                            <span class="text-break"><i class="bi bi-search me-2"></i> <%= termino %></span>
+                            <span class="text-break"><span class="me-2" aria-hidden="true">🔍</span><%= termino %></span>
                             <div class="d-flex align-items-center gap-2 flex-shrink-0">
                                 <a href="/menu?buscar=<%= encodeURIComponent(termino) %>" class="btn btn-sm btn-outline-warning rounded-pill">Buscar Ahora</a>
                                 <button type="button" class="btn btn-sm btn-outline-danger rounded-pill btn-eliminar-termino" title="Eliminar término" aria-label="Eliminar <%= termino %>">&times;</button>
@@ -65,7 +66,7 @@
 
             <div class="d-flex flex-wrap justify-content-center gap-2 text-center">
                 <a href="/menu" class="btn btn-dark rounded-pill px-4">Volver al Menú</a>
-                <button type="button" id="btnLimpiarBusquedas" class="btn btn-outline-danger rounded-pill px-3">Limpiar Historial</button>
+                <button type="button" id="btnLimpiarBusquedas" class="btn btn-outline-danger rounded-pill px-3" <%= listaBusquedas.length === 0 ? 'disabled' : '' %>>Limpiar Historial</button>
             </div>
         </div>
     </main>
@@ -80,6 +81,7 @@
     <script>
         (function () {
             const CLAVE_BASE_STORAGE = "busquedasGuardadasMamaLuz";
+            const MAX_HISTORIAL = 20;
 
             let sesionActual = { idCliente: "", correoSesion: "" };
             try {
@@ -122,13 +124,29 @@
                 }, 2500);
             }
 
+            function normalizarLista(lista) {
+                if (!Array.isArray(lista)) return [];
+                const vistos = new Set();
+                const resultado = [];
+                for (const item of lista) {
+                    const limpio = String(item || "").trim().slice(0, 80);
+                    const clave = limpio.toLowerCase();
+                    if (limpio && !vistos.has(clave)) {
+                        vistos.add(clave);
+                        resultado.push(limpio);
+                    }
+                    if (resultado.length >= MAX_HISTORIAL) break;
+                }
+                return resultado;
+            }
+
             function obtenerBusquedas() {
                 try {
                     const crudo = localStorage.getItem(CLAVE_STORAGE);
                     if (crudo !== null) {
                         const parseado = JSON.parse(crudo);
                         if (Array.isArray(parseado)) {
-                            return parseado;
+                            return normalizarLista(parseado);
                         }
                     }
                 } catch (e) {
@@ -139,7 +157,7 @@
                     .map((li) => li.getAttribute("data-termino"))
                     .filter(Boolean);
 
-                const base = desdeServidor.length > 0 ? desdeServidor : TERMINOS_INICIALES.slice();
+                const base = normalizarLista(desdeServidor.length > 0 ? desdeServidor : TERMINOS_INICIALES);
                 guardarBusquedas(base, false);
                 return base;
             }
@@ -148,7 +166,11 @@
                 try {
                     await fetch("/busquedas/sincronizar", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin",
                         body: JSON.stringify({
                             id_cliente: sesionActual.idCliente || null,
                             busquedas: terminos
@@ -160,18 +182,19 @@
             }
 
             function guardarBusquedas(terminos, notificarServidor = true) {
+                const depurados = normalizarLista(terminos);
                 try {
-                    localStorage.setItem(CLAVE_STORAGE, JSON.stringify(terminos));
+                    localStorage.setItem(CLAVE_STORAGE, JSON.stringify(depurados));
                 } catch (e) {
                     // Ignorar errores de almacenamiento
                 }
                 if (notificarServidor) {
-                    sincronizarBusquedasServidor(terminos);
+                    sincronizarBusquedasServidor(depurados);
                 }
             }
 
             function agregarTerminoBusqueda(terminoCrudo) {
-                const limpio = String(terminoCrudo || "").trim();
+                const limpio = String(terminoCrudo || "").trim().slice(0, 80);
                 if (!limpio) {
                     inputTermino?.focus();
                     return;
@@ -181,7 +204,7 @@
                 const sinDuplicado = actuales.filter(
                     (item) => item.toLowerCase() !== limpio.toLowerCase()
                 );
-                const actualizadas = [limpio, ...sinDuplicado];
+                const actualizadas = normalizarLista([limpio, ...sinDuplicado]);
 
                 guardarBusquedas(actualizadas);
                 renderizarLista(actualizadas);
@@ -199,10 +222,12 @@
 
                 if (!Array.isArray(terminos) || terminos.length === 0) {
                     mensajeVacio?.classList.remove("d-none");
+                    if (btnLimpiar) btnLimpiar.disabled = true;
                     return;
                 }
 
                 mensajeVacio?.classList.add("d-none");
+                if (btnLimpiar) btnLimpiar.disabled = false;
 
                 terminos.forEach((termino) => {
                     const li = document.createElement("li");
@@ -211,7 +236,11 @@
 
                     const span = document.createElement("span");
                     span.className = "text-break";
-                    span.innerHTML = `<i class="bi bi-search me-2"></i> `;
+                    const icono = document.createElement("span");
+                    icono.className = "me-2";
+                    icono.setAttribute("aria-hidden", "true");
+                    icono.textContent = "🔍";
+                    span.appendChild(icono);
                     span.appendChild(document.createTextNode(termino));
 
                     const acciones = document.createElement("div");

@@ -49,6 +49,7 @@
                                 type="text"
                                 id="inputNombreFavorito"
                                 class="form-control mt-2 d-none"
+                                maxlength="120"
                                 placeholder="Nombre del plato (ej. Combo familiar del fogón)"
                                 aria-label="Nombre del plato favorito"
                             >
@@ -360,6 +361,24 @@
                 return "$" + Number(valor || 0).toLocaleString("es-CO");
             }
 
+            function actualizarContadorNavbar(totalItems) {
+                const totalNum = Number(totalItems);
+                if (!Number.isFinite(totalNum)) return;
+
+                const badgeNav = document.getElementById("badgeCarritoNav");
+                if (badgeNav) {
+                    badgeNav.textContent = String(totalNum);
+                    badgeNav.classList.toggle("d-none", totalNum <= 0);
+                }
+
+                document.querySelectorAll(".badge-carrito, #contadorCarrito, [data-carrito-count]").forEach((el) => {
+                    el.textContent = String(totalNum);
+                    if (el.classList.contains("d-none") && totalNum > 0) {
+                        el.classList.remove("d-none");
+                    }
+                });
+            }
+
             function poblarCatalogoSelect() {
                 if (!selectCatalogo) return;
                 const opcionManual = selectCatalogo.querySelector('option[value="__MANUAL__"]');
@@ -444,11 +463,12 @@
                 try {
                     await fetch("/favoritos/sincronizar", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            id_cliente: sesionActual.idCliente || null,
-                            favoritos: items
-                        })
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({ favoritos: items })
                     });
                 } catch (e) {
                     // Mantener funcionamiento local si el endpoint aún no existe
@@ -464,32 +484,84 @@
                 sincronizarFavoritosServidor(items);
             }
 
-            function agregarPlatoAlCarrito(plato) {
-                try {
-                    const carritoActual = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
-                    const lista = Array.isArray(carritoActual) ? carritoActual : [];
-                    const idxExistente = lista.findIndex(
-                        (item) => (item.nombre || "").trim().toLowerCase() === plato.nombre.trim().toLowerCase()
-                    );
+            async function agregarPlatoAlCarrito(plato, botonDisparador) {
+                if (botonDisparador?.dataset?.agregando === "true") return;
 
-                    if (idxExistente >= 0) {
-                        lista[idxExistente].cantidad = Number(lista[idxExistente].cantidad || 1) + 1;
-                    } else {
-                        lista.push({
-                            id_productos: plato.id_productos || null,
+                const textoOriginal = botonDisparador ? botonDisparador.textContent : "+ Carrito";
+                if (botonDisparador) {
+                    botonDisparador.dataset.agregando = "true";
+                    botonDisparador.disabled = true;
+                    botonDisparador.textContent = "Agregando...";
+                }
+
+                const idProducto = plato.id_productos || `fav-${plato.nombre.trim().toLowerCase().slice(0, 35)}`;
+                const precioBase = Math.max(0, Number(plato.precio || 0));
+
+                try {
+                    const respuesta = await fetch("/carrito/agregar", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({
+                            id_productos: idProducto,
+                            id_item: idProducto,
+                            plato: plato.nombre,
                             nombre: plato.nombre,
                             categoria: plato.categoria || "Fogón Tradicional",
-                            precio: Number(plato.precio || 0),
+                            precio: precioBase,
                             cantidad: 1,
                             imagen: plato.imagen || "/img/logo_mamaluz.png"
-                        });
+                        })
+                    });
+
+                    const resultado = await respuesta.json().catch(() => ({}));
+                    if (!respuesta.ok || resultado.ok === false) {
+                        throw new Error(resultado.mensaje || "No se pudo agregar al carrito del servidor.");
                     }
 
-                    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lista));
-                    window.dispatchEvent(new Event("storage"));
+                    const precioFinal = Math.max(0, Number(resultado.precioUnitario || precioBase));
+
+                    try {
+                        const carritoActual = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || "[]");
+                        const lista = Array.isArray(carritoActual) ? carritoActual : [];
+                        const idxExistente = lista.findIndex(
+                            (item) => (item.nombre || "").trim().toLowerCase() === plato.nombre.trim().toLowerCase()
+                        );
+
+                        if (idxExistente >= 0) {
+                            lista[idxExistente].cantidad = Number(lista[idxExistente].cantidad || 1) + 1;
+                        } else {
+                            lista.push({
+                                id_productos: idProducto,
+                                nombre: plato.nombre,
+                                categoria: plato.categoria || "Fogón Tradicional",
+                                precio: precioFinal,
+                                cantidad: 1,
+                                imagen: plato.imagen || "/img/logo_mamaluz.png"
+                            });
+                        }
+
+                        localStorage.setItem(CLAVE_CARRITO, JSON.stringify(lista));
+                        window.dispatchEvent(new Event("storage"));
+                    } catch (errStorage) {
+                        // Ignorar errores de almacenamiento local
+                    }
+
+                    if (resultado.totalItems !== undefined) {
+                        actualizarContadorNavbar(resultado.totalItems);
+                    }
                     mostrarAlerta(`✅ "${plato.nombre}" se agregó a tu carrito.`);
                 } catch (e) {
-                    window.location.href = `/menu?buscar=${encodeURIComponent(plato.nombre)}`;
+                    mostrarAlerta(e.message || `⚠️ No se pudo agregar "${plato.nombre}" al carrito.`, "danger");
+                } finally {
+                    if (botonDisparador) {
+                        botonDisparador.dataset.agregando = "false";
+                        botonDisparador.disabled = false;
+                        botonDisparador.textContent = textoOriginal;
+                    }
                 }
             }
 
@@ -531,7 +603,7 @@
                     btnAgregarCarrito.type = "button";
                     btnAgregarCarrito.className = "btn btn-sm btn-warning fw-bold rounded-pill px-3";
                     btnAgregarCarrito.textContent = "+ Carrito";
-                    btnAgregarCarrito.addEventListener("click", () => agregarPlatoAlCarrito(plato));
+                    btnAgregarCarrito.addEventListener("click", () => agregarPlatoAlCarrito(plato, btnAgregarCarrito));
 
                     const enlacePedir = document.createElement("a");
                     enlacePedir.href = `/menu?buscar=${encodeURIComponent(plato.nombre)}`;
@@ -571,9 +643,10 @@
                     seleccion && seleccion !== "__MANUAL__"
                         ? seleccion
                         : (inputNombre?.value || "")
-                ).trim();
+                ).trim().slice(0, 120);
                 const categoria = (selectCategoria?.value || "Fogón Tradicional").trim();
-                const precio = Number(inputPrecio?.value || 0);
+                const precioCrudo = Number(inputPrecio?.value || 0);
+                const precio = Number.isFinite(precioCrudo) && precioCrudo >= 0 ? precioCrudo : 0;
                 const idProducto = Number(opcionSeleccionada?.dataset?.id || 0) || null;
                 const imagenProducto = opcionSeleccionada?.dataset?.imagen || "/img/logo_mamaluz.png";
 
@@ -594,7 +667,7 @@
                     id_productos: idProducto,
                     nombre,
                     categoria,
-                    precio: precio >= 0 ? precio : 0,
+                    precio,
                     imagen: imagenProducto
                 }, ...sinDuplicado];
 
@@ -612,6 +685,10 @@
             });
 
             btnVaciar?.addEventListener("click", () => {
+                const actuales = obtenerFavoritos();
+                if (actuales.length === 0) return;
+                if (!window.confirm("¿Deseas vaciar toda tu lista de platos favoritos?")) return;
+
                 guardarFavoritos([]);
                 renderizarFavoritos([]);
                 mostrarAlerta("Se vació tu lista de favoritos.", "secondary");

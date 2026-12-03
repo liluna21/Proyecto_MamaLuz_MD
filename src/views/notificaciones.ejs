@@ -152,12 +152,20 @@
             const btnLimpiar = document.getElementById("btnLimpiarNotificaciones");
             const contadorNoLeidas = document.getElementById("contadorNoLeidas");
 
+            function obtenerEnlaceInternoSeguro(enlaceCrudo) {
+                const limpio = String(enlaceCrudo || "").trim();
+                if (!limpio || !limpio.startsWith("/") || limpio.startsWith("//")) {
+                    return "";
+                }
+                return limpio;
+            }
+
             function obtenerNotificaciones() {
                 const desdeServidor = Array.from(listaEl?.querySelectorAll("[data-titulo]") || []).map((el) => ({
                     tipo: el.getAttribute("data-titulo") || "Notificación",
                     fecha: el.getAttribute("data-fecha") || "",
                     texto: el.getAttribute("data-mensaje") || "",
-                    enlace: el.getAttribute("data-enlace") || "",
+                    enlace: obtenerEnlaceInternoSeguro(el.getAttribute("data-enlace") || ""),
                     leida: el.getAttribute("data-leida") === "true"
                 }));
 
@@ -187,11 +195,12 @@
                 try {
                     await fetch("/notificaciones/sincronizar", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                            id_cliente: sesionActual.idCliente || null,
-                            notificaciones: items
-                        })
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({ notificaciones: items })
                     });
                 } catch (e) {
                     // Mantener funcionamiento local si el endpoint aún no existe
@@ -201,6 +210,7 @@
             function guardarNotificaciones(items, notificarServidor = true) {
                 try {
                     localStorage.setItem(CLAVE_NOTIFICACIONES, JSON.stringify(items));
+                    window.dispatchEvent(new Event("storage"));
                 } catch (e) {
                     // Ignorar errores de almacenamiento
                 }
@@ -210,14 +220,25 @@
             }
 
             function actualizarContadorNoLeidas(items) {
-                if (!contadorNoLeidas) return;
                 const pendientes = Array.isArray(items) ? items.filter((n) => !n.leida).length : 0;
-                if (pendientes > 0) {
-                    contadorNoLeidas.textContent = pendientes === 1 ? "1 notificación nueva" : `${pendientes} notificaciones nuevas`;
-                    contadorNoLeidas.classList.remove("d-none");
-                } else {
-                    contadorNoLeidas.classList.add("d-none");
+
+                if (contadorNoLeidas) {
+                    if (pendientes > 0) {
+                        contadorNoLeidas.textContent = pendientes === 1 ? "1 notificación nueva" : `${pendientes} notificaciones nuevas`;
+                        contadorNoLeidas.classList.remove("d-none");
+                    } else {
+                        contadorNoLeidas.classList.add("d-none");
+                    }
                 }
+
+                if (btnMarcarLeidas) {
+                    btnMarcarLeidas.disabled = pendientes === 0;
+                }
+
+                document.querySelectorAll("#badgeNotificacionesNav, .badge-notificaciones, [data-notificaciones-count]").forEach((el) => {
+                    el.textContent = String(pendientes);
+                    el.classList.toggle("d-none", pendientes <= 0);
+                });
             }
 
             function renderizarNotificaciones(items) {
@@ -289,9 +310,10 @@
                     const accionesPie = document.createElement("div");
                     accionesPie.className = "d-flex align-items-center gap-3";
 
-                    if (notif.enlace) {
+                    const enlaceSeguro = obtenerEnlaceInternoSeguro(notif.enlace);
+                    if (enlaceSeguro) {
                         const linkAccion = document.createElement("a");
-                        linkAccion.href = notif.enlace;
+                        linkAccion.href = enlaceSeguro;
                         linkAccion.className = "btn btn-sm btn-outline-warning rounded-pill py-0 px-2 small fw-semibold";
                         linkAccion.textContent = "Ver detalle";
                         accionesPie.appendChild(linkAccion);
@@ -327,6 +349,10 @@
             });
 
             btnLimpiar?.addEventListener("click", () => {
+                const actuales = obtenerNotificaciones();
+                if (actuales.length === 0) return;
+                if (!window.confirm("¿Deseas limpiar todo tu historial de notificaciones?")) return;
+
                 guardarNotificaciones([]);
                 renderizarNotificaciones([]);
             });

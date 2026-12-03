@@ -23,15 +23,21 @@
         const descuentoAplicadoPago = Math.max(0, Number(detallePedido.descuentoAplicado || (typeof descuento !== 'undefined' && descuento ? descuento : 0) || 0));
 
         const totalDesdeItems = itemsCarrito.reduce((acc, item) => {
-            const matchProd = catalogo.find(p => Number(p.id) === Number(item.id_producto) || p.nombre === item.plato);
-            const precioUnit = Number(matchProd ? (matchProd.precio ?? matchProd.precio_venta ?? item.precio ?? 0) : (item.precio ?? 0));
-            const cantidadUnit = Number(item.cantidad || 1);
+            const idItem = Number(item.id_productos ?? item.id_producto ?? item.id ?? 0);
+            const nombreItem = String(item.nombre || item.plato || '').trim().toLowerCase();
+            const matchProd = catalogo.find(p => {
+                const idCatalogo = Number(p.id_productos ?? p.id ?? 0);
+                const nombreCatalogo = String(p.nombre || '').trim().toLowerCase();
+                return (idItem > 0 && idCatalogo === idItem) || (nombreItem && nombreCatalogo === nombreItem);
+            });
+            const precioUnit = Math.max(0, Number(matchProd ? (matchProd.precio_venta ?? matchProd.precio ?? item.precio ?? 0) : (item.precio ?? 0)));
+            const cantidadUnit = Math.max(1, Number(item.cantidad || 1));
             return acc + (precioUnit * cantidadUnit);
         }, 0);
-        const subtotalBruto = (typeof subtotal !== 'undefined' && subtotal !== null && Number(subtotal) > 0)
+        const subtotalBruto = (typeof subtotal !== 'undefined' && subtotal !== null && Number.isFinite(Number(subtotal)) && Number(subtotal) >= 0)
             ? Number(subtotal)
             : totalDesdeItems;
-        const totalCalculado = (typeof total !== 'undefined' && total !== null && Number(total) > 0)
+        const totalCalculado = (typeof total !== 'undefined' && total !== null && Number.isFinite(Number(total)) && Number(total) >= 0)
             ? Number(total)
             : Math.max(0, subtotalBruto - descuentoAplicadoPago);
     %>
@@ -56,13 +62,15 @@
             </div>
 
             <% if (itemsCarrito.length > 0 && Number(totalCalculado || 0) >= 0) { %>
-                <!-- El backend recalcula subtotal, descuento, total y toma id_cliente desde req.session -->
-                <form id="formProcesarPago" action="/procesar-pago" method="POST">
+                <div id="alertaValidacionPago" class="alert alert-danger py-2 small text-center d-none" role="alert"></div>
 
-                    <div class="list-group mb-4">
+                <!-- El backend recalcula subtotal, descuento, total y toma id_cliente desde req.session -->
+                <form id="formProcesarPago" action="/procesar-pago" method="POST" data-total-pedido="<%= Number(totalCalculado || 0) %>">
+
+                    <div class="list-group mb-4" id="grupoMetodosPago">
                         
                         <!-- Opción 1: Nequi / Daviplata -->
-                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm mb-2 rounded border">
+                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm mb-2 rounded border opcion-metodo-pago">
                             <input class="form-check-input flex-shrink-0" type="radio" name="metodoPago" value="nequi" checked required style="font-size: 1.2rem;">
                             <span>
                                 <strong class="d-block" style="color: #54311b;">Transferencia Nequi / Daviplata</strong>
@@ -71,7 +79,7 @@
                         </label>
 
                         <!-- Opción 2: Pago en Línea (Wompi / PSE) -->
-                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm mb-2 rounded border">
+                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm mb-2 rounded border opcion-metodo-pago">
                             <input class="form-check-input flex-shrink-0" type="radio" name="metodoPago" value="wompi" style="font-size: 1.2rem;">
                             <span>
                                 <strong class="d-block" style="color: #54311b;">Pago en Línea (PSE / Tarjeta / Wompi)</strong>
@@ -80,7 +88,7 @@
                         </label>
 
                         <!-- Opción 3: Efectivo contra entrega -->
-                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm rounded border">
+                        <label class="list-group-item d-flex gap-3 align-items-center p-3 cursor-pointer shadow-sm rounded border opcion-metodo-pago">
                             <input class="form-check-input flex-shrink-0" type="radio" name="metodoPago" value="efectivo" style="font-size: 1.2rem;">
                             <span>
                                 <strong class="d-block" style="color: #54311b;">Efectivo contra entrega</strong>
@@ -95,10 +103,11 @@
                             ¿Con qué billete o denominación cancelarás? <span class="text-muted fw-normal">(Opcional)</span>
                         </label>
                         <input type="number" class="form-control form-control-sm" id="efectivoConCuanto" name="efectivoConCuanto" min="<%= Number(totalCalculado || 0) %>" max="2000000" step="1000" placeholder="Ej: 50000 para calcular cambio">
+                        <div id="resumenCambioEfectivo" class="small fw-semibold text-success mt-1 d-none"></div>
                         <div class="form-text small text-muted">Nos ayuda a preparar el cambio exacto antes de despachar tu orden.</div>
                     </div>
 
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <a href="/carrito" class="btn btn-outline-secondary rounded-pill px-4">← Volver al Carrito</a>
                         <button type="submit" id="btnProcederPago" class="btn btn-warning fw-bold rounded-pill px-5 shadow text-dark" style="background-color: #d99b26; border: none;">
                             Proceder al Pago
@@ -123,19 +132,74 @@
         document.addEventListener('DOMContentLoaded', () => {
             const formPago = document.getElementById('formProcesarPago');
             const btnSubmitPago = document.getElementById('btnProcederPago');
+            const alertaPago = document.getElementById('alertaValidacionPago');
             const radiosMetodo = document.querySelectorAll('input[name="metodoPago"]');
+            const tarjetasMetodo = document.querySelectorAll('.opcion-metodo-pago');
             const bloqueEfectivo = document.getElementById('bloqueDetalleEfectivo');
             const inputEfectivo = document.getElementById('efectivoConCuanto');
+            const resumenCambio = document.getElementById('resumenCambioEfectivo');
             const metodosPermitidos = ['nequi', 'wompi', 'efectivo'];
+            const totalPedido = Math.max(0, Number(formPago?.dataset?.totalPedido || 0));
+
+            function mostrarAlertaPago(mensaje) {
+                if (!alertaPago) return;
+                alertaPago.textContent = mensaje;
+                alertaPago.classList.remove('d-none');
+            }
+
+            function ocultarAlertaPago() {
+                if (!alertaPago) return;
+                alertaPago.textContent = '';
+                alertaPago.classList.add('d-none');
+            }
+
+            function actualizarCambioEfectivo() {
+                if (!inputEfectivo || !resumenCambio) return;
+                const valorCrudo = String(inputEfectivo.value || '').trim();
+                if (!valorCrudo) {
+                    resumenCambio.textContent = '';
+                    resumenCambio.classList.add('d-none');
+                    return;
+                }
+
+                const montoBillete = Number(valorCrudo);
+                if (!Number.isFinite(montoBillete) || montoBillete < totalPedido) {
+                    resumenCambio.textContent = `El monto debe ser igual o mayor a $${totalPedido.toLocaleString('es-CO')}.`;
+                    resumenCambio.classList.remove('d-none', 'text-success');
+                    resumenCambio.classList.add('text-danger');
+                    return;
+                }
+
+                const cambio = montoBillete - totalPedido;
+                resumenCambio.textContent = cambio === 0
+                    ? 'Pago exacto (sin cambio).'
+                    : `Cambio estimado a entregar: $${cambio.toLocaleString('es-CO')}`;
+                resumenCambio.classList.remove('d-none', 'text-danger');
+                resumenCambio.classList.add('text-success');
+            }
 
             function actualizarEstadoMetodoPago() {
+                ocultarAlertaPago();
                 const seleccionado = document.querySelector('input[name="metodoPago"]:checked')?.value || 'nequi';
+
+                tarjetasMetodo.forEach((tarjeta) => {
+                    const radio = tarjeta.querySelector('input[name="metodoPago"]');
+                    const activo = Boolean(radio && radio.checked);
+                    tarjeta.classList.toggle('border-warning', activo);
+                    tarjeta.classList.toggle('border-2', activo);
+                });
+
                 if (bloqueEfectivo) {
                     if (seleccionado === 'efectivo') {
                         bloqueEfectivo.classList.remove('d-none');
+                        actualizarCambioEfectivo();
                     } else {
                         bloqueEfectivo.classList.add('d-none');
                         if (inputEfectivo) inputEfectivo.value = '';
+                        if (resumenCambio) {
+                            resumenCambio.textContent = '';
+                            resumenCambio.classList.add('d-none');
+                        }
                     }
                 }
             }
@@ -143,7 +207,19 @@
             radiosMetodo.forEach((radio) => {
                 radio.addEventListener('change', actualizarEstadoMetodoPago);
             });
+            inputEfectivo?.addEventListener('input', () => {
+                ocultarAlertaPago();
+                actualizarCambioEfectivo();
+            });
             actualizarEstadoMetodoPago();
+
+            window.addEventListener('pageshow', () => {
+                if (formPago) formPago.dataset.enviando = 'false';
+                if (btnSubmitPago) {
+                    btnSubmitPago.disabled = false;
+                    btnSubmitPago.textContent = 'Proceder al Pago';
+                }
+            });
 
             formPago?.addEventListener('submit', (e) => {
                 // Disponibilidad: Prevención estricta de doble envío para evitar órdenes duplicadas
@@ -156,9 +232,24 @@
                 const metodoSeleccionado = document.querySelector('input[name="metodoPago"]:checked')?.value || '';
                 if (!metodosPermitidos.includes(metodoSeleccionado)) {
                     e.preventDefault();
+                    mostrarAlertaPago('Por favor selecciona un método de pago válido.');
                     return;
                 }
 
+                if (metodoSeleccionado === 'efectivo' && inputEfectivo) {
+                    const valorEfectivo = String(inputEfectivo.value || '').trim();
+                    if (valorEfectivo !== '') {
+                        const montoNum = Number(valorEfectivo);
+                        if (!Number.isFinite(montoNum) || montoNum < totalPedido || montoNum > 2000000) {
+                            e.preventDefault();
+                            mostrarAlertaPago(`Ingresa un valor en efectivo entre $${totalPedido.toLocaleString('es-CO')} y $2.000.000.`);
+                            inputEfectivo.focus();
+                            return;
+                        }
+                    }
+                }
+
+                ocultarAlertaPago();
                 formPago.dataset.enviando = 'true';
 
                 try {

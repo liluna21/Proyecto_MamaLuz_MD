@@ -27,8 +27,9 @@
     <% const idClienteSesion = perfilUsuario.id_cliente || perfilUsuario.id || ''; %>
     <% const correoSesion = (perfilUsuario.correo || perfilUsuario.usuario || '').trim().toLowerCase(); %>
     <% const nombreCliente = perfilUsuario.nombreCompleto || perfilUsuario.nombre || ''; %>
-    <% const rolCrudo = (perfilUsuario.rol || 'cliente').toString().trim().toLowerCase(); %>
-    <% const esAdministrador = ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolCrudo) || correoSesion === 'admin@mamaluz.com'; %>
+    <% const rolCrudo = String(perfilUsuario.rol || perfilUsuario.tipo || perfilUsuario.role || perfilUsuario.perfil || perfilUsuario.cargo || 'cliente').trim().toLowerCase(); %>
+    <% const flagAdminConfig = perfilUsuario.es_admin === true || perfilUsuario.esAdmin === true || perfilUsuario.isAdmin === true; %>
+    <% const esAdministrador = flagAdminConfig || ['admin', 'administrador', 'superadmin', 'administradora'].includes(rolCrudo) || correoSesion.startsWith('admin@'); %>
     <% const textoMensaje = (typeof mensaje !== 'undefined' && mensaje) ? mensaje : null; %>
     <% const configActual = (typeof config !== 'undefined' && config) ? config : ((perfilUsuario && perfilUsuario.config) ? perfilUsuario.config : {}); %>
 
@@ -113,6 +114,7 @@
             const switchWhatsapp = document.getElementById("notifWhatsapp");
             const switchAutocompletar = document.getElementById("autocompletarPedido");
             const switchModoOscuro = document.getElementById("modoOscuro");
+            const interruptores = [switchCorreo, switchWhatsapp, switchAutocompletar, switchModoOscuro].filter(Boolean);
             const alertaLocal = document.getElementById("alertaPreferenciasLocal");
             const btnGuardar = document.getElementById("btnGuardarConfig");
             const btnVolver = document.getElementById("btnVolverConfiguracion");
@@ -126,10 +128,14 @@
                 alertaLocal.textContent = texto;
             }
 
-            function sincronizarModoNocturno(activo) {
+            function sincronizarModoNocturno(activo, persistir = false) {
                 const habilitado = Boolean(activo);
-                document.documentElement.classList.toggle("modo-nocturno-contraste", habilitado);
-                document.body.classList.toggle("modo-nocturno-contraste", habilitado);
+                if (typeof window.aplicarTemaNocturnoMamaLuz === "function") {
+                    window.aplicarTemaNocturnoMamaLuz(habilitado, persistir);
+                } else {
+                    document.documentElement.classList.toggle("modo-nocturno-contraste", habilitado);
+                    document.body.classList.toggle("modo-nocturno-contraste", habilitado);
+                }
 
                 if (btnVolver) {
                     btnVolver.classList.toggle("btn-outline-light", habilitado);
@@ -151,17 +157,17 @@
                     }
                     if (switchModoOscuro && typeof guardadas.modoOscuro === "boolean") {
                         switchModoOscuro.checked = guardadas.modoOscuro;
-                        sincronizarModoNocturno(guardadas.modoOscuro);
+                        sincronizarModoNocturno(guardadas.modoOscuro, false);
                     }
                 } else if (switchModoOscuro) {
-                    sincronizarModoNocturno(switchModoOscuro.checked);
+                    sincronizarModoNocturno(switchModoOscuro.checked, false);
                 }
             } catch (e) {
                 // Ignorar errores de acceso a localStorage
             }
 
             switchModoOscuro?.addEventListener("change", (evento) => {
-                sincronizarModoNocturno(evento.target.checked);
+                sincronizarModoNocturno(evento.target.checked, false);
             });
 
             formConfig?.addEventListener("submit", async (e) => {
@@ -171,6 +177,7 @@
                 if (guardandoConfig) return;
 
                 guardandoConfig = true;
+                interruptores.forEach((sw) => { sw.disabled = true; });
                 if (btnGuardar) {
                     btnGuardar.disabled = true;
                     btnGuardar.textContent = "Guardando...";
@@ -192,6 +199,7 @@
                             "Content-Type": "application/json",
                             "Accept": "application/json"
                         },
+                        credentials: "same-origin",
                         body: JSON.stringify(payloadServidor)
                     });
 
@@ -207,12 +215,13 @@
                         // Ignorar errores de acceso a localStorage
                     }
 
-                    sincronizarModoNocturno(payloadServidor.modoOscuro);
+                    sincronizarModoNocturno(payloadServidor.modoOscuro, true);
                     mostrarAlertaConfig("success", resultado.mensaje || "¡Preferencias guardadas correctamente!");
                 } catch (err) {
                     mostrarAlertaConfig("danger", err.message || "Error de conexión al guardar las preferencias.");
                 } finally {
                     guardandoConfig = false;
+                    interruptores.forEach((sw) => { sw.disabled = false; });
                     if (btnGuardar) {
                         btnGuardar.disabled = false;
                         btnGuardar.textContent = "Guardar Preferencias";

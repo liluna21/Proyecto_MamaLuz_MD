@@ -3,13 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= etiqueta %></title>
+    <title><%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Cabañas de Páramo - Comida Típica de Mamá Luz' %></title>
     <%- include('Partials/head') %>
 </head>
 <body class="bg-light" style="padding-top: 85px;">
     <%- include('Partials/navigation') %>
 
-    <% const hoyIso = new Date().toISOString().split('T')[0]; %>
+    <%
+        const ahoraLocal = new Date();
+        const hoyIso = `${ahoraLocal.getFullYear()}-${String(ahoraLocal.getMonth() + 1).padStart(2, '0')}-${String(ahoraLocal.getDate()).padStart(2, '0')}`;
+        const listaCabanas = (typeof cabanas !== 'undefined' && Array.isArray(cabanas)) ? cabanas : [];
+    %>
 
     <main class="container my-5" style="max-width: 950px;">
         <div class="text-center mb-5">
@@ -18,8 +22,9 @@
         </div>
 
         <div class="row g-4">
-            <% cabanas.forEach((c, index) => { %>
+            <% listaCabanas.forEach((c, index) => { %>
                 <% const precioNoche = Number(c.precio || (index === 0 ? 30000 : index === 1 ? 50000 : 80000)); %>
+                <% const detallesCabana = Array.isArray(c.detalles) ? c.detalles : []; %>
                 <div class="col-md-4">
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white h-100">
                         <img src="<%= c.imagen %>" class="card-img-top" alt="<%= c.nombre %>" style="height: 200px; object-fit: cover;">
@@ -34,7 +39,7 @@
                             </div>
 
                             <ul class="list-unstyled text-muted small mb-4">
-                                <% c.detalles.forEach(d => { %>
+                                <% detallesCabana.forEach(d => { %>
                                     <li class="mb-2">✔️ <%= d %></li>
                                 <% }) %>
                             </ul>
@@ -49,7 +54,7 @@
                                     data-cabana="<%= c.nombre %>"
                                     data-precio="<%= precioNoche %>"
                                     data-imagen="<%= c.imagen %>"
-                                    data-capacidad="<%= Array.isArray(c.detalles) ? c.detalles.join(' · ') : '' %>"
+                                    data-capacidad="<%= detallesCabana.join(' · ') %>"
                                     data-estado="<%= c.estado || 'Disponible' %>">
                                     Ver Disponibilidad
                                 </button>
@@ -150,7 +155,12 @@
             const inputPrecio = document.getElementById('inputPrecioCabana');
             const inputImagen = document.getElementById('inputImagenCabana');
 
-            const fechaMinimaHoy = new Date().toISOString().split('T')[0];
+            function obtenerFechaMinimaLocal() {
+                const ahora = new Date();
+                return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+            }
+
+            const fechaMinimaHoy = obtenerFechaMinimaLocal();
             let botonActivo = null;
             let timeoutMensajito = null;
 
@@ -166,10 +176,44 @@
             }
 
             function actualizarContadorNavbar(totalItems) {
-                if (!Number.isFinite(Number(totalItems))) return;
+                const totalNum = Number(totalItems);
+                if (!Number.isFinite(totalNum)) return;
+
+                const badgeNav = document.getElementById('badgeCarritoNav');
+                if (badgeNav) {
+                    badgeNav.textContent = String(totalNum);
+                    badgeNav.classList.toggle('d-none', totalNum <= 0);
+                }
+
                 document.querySelectorAll('.badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
-                    el.textContent = String(totalItems);
+                    el.textContent = String(totalNum);
+                    if (el.classList.contains('d-none') && totalNum > 0) {
+                        el.classList.remove('d-none');
+                    }
                 });
+            }
+
+            function actualizarVistaPreviaReserva() {
+                const fecha = (fechaEl.value || '').trim();
+                const noches = Math.max(1, Math.min(15, Number(nochesEl.value || 1)));
+                const precio = Number(inputPrecio.value || 30000);
+                const estado = botonActivo ? (botonActivo.getAttribute('data-estado') || 'Disponible') : 'Disponible';
+                const total = precio * noches;
+
+                if (!fecha) {
+                    mensajeEl.className = 'alert alert-light border small mb-0';
+                    mensajeEl.textContent = `Tarifa: $ ${precio.toLocaleString('es-CO')} / noche · Estimado por ${noches} noche${noches > 1 ? 's' : ''}: $ ${total.toLocaleString('es-CO')} (sin alimentación).`;
+                    return;
+                }
+
+                if (fecha < fechaMinimaHoy) {
+                    mensajeEl.className = 'alert alert-warning border small mb-0';
+                    mensajeEl.textContent = 'Por favor selecciona una fecha de ingreso igual o posterior a hoy.';
+                    return;
+                }
+
+                mensajeEl.className = 'alert alert-light border small mb-0';
+                mensajeEl.textContent = `Fecha ${fecha} (${noches} noche${noches > 1 ? 's' : ''}, sin alimentación): estado "${estado}" · Total estimado: $ ${total.toLocaleString('es-CO')}.`;
             }
 
             modalEl.addEventListener('show.bs.modal', (event) => {
@@ -194,6 +238,7 @@
 
                 nochesEl.value = 1;
                 fechaEl.value = '';
+                fechaEl.min = fechaMinimaHoy;
                 actualizarBadge(estado);
                 mensajeEl.className = 'alert alert-light border small mb-0';
                 mensajeEl.textContent = 'Tarifa por noche sin alimentación. Elige una fecha de ingreso y la cantidad de noches para añadir al carrito.';
@@ -206,29 +251,20 @@
                 btnAgregar.disabled = !esDisponible;
             }
 
+            fechaEl.addEventListener('change', actualizarVistaPreviaReserva);
+            nochesEl.addEventListener('input', actualizarVistaPreviaReserva);
+
             btnAlternar.addEventListener('click', () => {
                 if (!botonActivo) return;
                 const actual = botonActivo.getAttribute('data-estado') || 'Disponible';
                 const nuevoEstado = actual === 'Disponible' ? 'Reservada / No disponible' : 'Disponible';
                 botonActivo.setAttribute('data-estado', nuevoEstado);
                 actualizarBadge(nuevoEstado);
+                actualizarVistaPreviaReserva();
             });
 
             btnConsultar.addEventListener('click', () => {
-                const fecha = fechaEl.value;
-                const noches = Number(nochesEl.value || 1);
-                const precio = Number(inputPrecio.value || 30000);
-                const estado = botonActivo ? botonActivo.getAttribute('data-estado') : 'Disponible';
-
-                if (!fecha || fecha < fechaMinimaHoy) {
-                    mensajeEl.className = 'alert alert-warning border small mb-0';
-                    mensajeEl.textContent = 'Por favor selecciona una fecha de ingreso igual o posterior a hoy.';
-                    return;
-                }
-
-                const total = precio * noches;
-                mensajeEl.className = 'alert alert-light border small mb-0';
-                mensajeEl.textContent = `Fecha ${fecha} (${noches} noche${noches > 1 ? 's' : ''}, sin alimentación): estado "${estado}" · Total estimado: $ ${total.toLocaleString('es-CO')}.`;
+                actualizarVistaPreviaReserva();
             });
 
             formAgregar.addEventListener('submit', async (e) => {
@@ -263,6 +299,7 @@
                     id_item: idItem,
                     id_productos: idItem,
                     tipo: 'hospedaje',
+                    esExperiencia: true,
                     nombre,
                     precio,
                     imagen,

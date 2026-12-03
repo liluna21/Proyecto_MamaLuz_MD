@@ -11,7 +11,8 @@
 
     <%
         const listaServicios = (typeof servicios !== 'undefined' && Array.isArray(servicios)) ? servicios : [];
-        const hoyIso = new Date().toISOString().split('T')[0];
+        const ahoraLocal = new Date();
+        const hoyIso = `${ahoraLocal.getFullYear()}-${String(ahoraLocal.getMonth() + 1).padStart(2, '0')}-${String(ahoraLocal.getDate()).padStart(2, '0')}`;
     %>
 
     <main class="container my-5" style="max-width: 950px;">
@@ -60,7 +61,7 @@
 
                             <div class="col-6 col-md-3">
                                 <label for="cupos-pecuario-<%= index %>" class="form-label small text-muted mb-1">Cupos / Personas</label>
-                                <input type="number" id="cupos-pecuario-<%= index %>" name="cantidad" class="form-control form-control-sm" min="1" max="25" step="1" value="1" required>
+                                <input type="number" id="cupos-pecuario-<%= index %>" name="cantidad" class="form-control form-control-sm input-cupos-pecuario" min="1" max="25" step="1" value="1" required>
                             </div>
 
                             <div class="col-6 col-md-5">
@@ -70,7 +71,7 @@
 
                             <div class="col-12 col-md-4 d-grid">
                                 <button type="submit" class="btn btn-warning fw-bold text-dark rounded-pill btn-sm py-2 btn-agregar-pecuario">
-                                    🛒 Agregar al Carrito
+                                    🛒 Agregar ($ <%= precioServicio.toLocaleString('es-CO') %>)
                                 </button>
                             </div>
 
@@ -111,7 +112,13 @@
             const toastEl = document.getElementById('toastCarritoPecuario');
             const textoToastEl = document.getElementById('textoToastCarritoPecuario');
             const toastBootstrap = toastEl && window.bootstrap ? new bootstrap.Toast(toastEl, { delay: 3000 }) : null;
-            const fechaMinimaHoy = new Date().toISOString().split('T')[0];
+
+            function obtenerFechaMinimaLocal() {
+                const ahora = new Date();
+                return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+            }
+
+            const fechaMinimaHoy = obtenerFechaMinimaLocal();
 
             function mostrarNotificacion(tipo, mensaje) {
                 if (toastEl && textoToastEl && toastBootstrap) {
@@ -123,13 +130,40 @@
             }
 
             function actualizarContadorNavbar(totalItems) {
-                if (!Number.isFinite(Number(totalItems))) return;
+                const totalNum = Number(totalItems);
+                if (!Number.isFinite(totalNum)) return;
+
+                const badgeNav = document.getElementById('badgeCarritoNav');
+                if (badgeNav) {
+                    badgeNav.textContent = String(totalNum);
+                    badgeNav.classList.toggle('d-none', totalNum <= 0);
+                }
+
                 document.querySelectorAll('.badge-carrito, #contadorCarrito, [data-carrito-count]').forEach(el => {
-                    el.textContent = String(totalItems);
+                    el.textContent = String(totalNum);
+                    if (el.classList.contains('d-none') && totalNum > 0) {
+                        el.classList.remove('d-none');
+                    }
                 });
             }
 
+            function obtenerEtiquetaBotonBase(form) {
+                const inputCupos = form.querySelector('.input-cupos-pecuario');
+                const precioRef = Math.max(0, Number(form.dataset.precioReferencia || 25000));
+                const cupos = Math.max(1, Math.min(25, Number(inputCupos?.value || 1)));
+                const totalEstimado = precioRef * cupos;
+                return `🛒 Agregar ($ ${totalEstimado.toLocaleString('es-CO')})`;
+            }
+
             formularios.forEach(form => {
+                const inputCupos = form.querySelector('.input-cupos-pecuario');
+                const btn = form.querySelector('.btn-agregar-pecuario');
+
+                inputCupos?.addEventListener('input', () => {
+                    if (form.dataset.enviando === 'true' || !btn) return;
+                    btn.innerHTML = obtenerEtiquetaBotonBase(form);
+                });
+
                 form.addEventListener('submit', async (e) => {
                     e.preventDefault();
 
@@ -160,14 +194,14 @@
                         id_item: idItem,
                         id_productos: idItem,
                         tipo: 'experiencia',
+                        esExperiencia: true,
                         nombre: nombreServicio,
                         cantidad,
                         fecha: fechaExperiencia,
                         fecha_experiencia: fechaExperiencia
                     };
 
-                    const btn = form.querySelector('.btn-agregar-pecuario');
-                    const textoOriginal = btn ? btn.innerHTML : '🛒 Agregar al Carrito';
+                    const textoOriginal = obtenerEtiquetaBotonBase(form);
                     form.dataset.enviando = 'true';
                     if (btn) {
                         btn.disabled = true;
@@ -214,7 +248,7 @@
                             btn.classList.remove('btn-warning', 'text-dark');
                             btn.classList.add('btn-success', 'text-white');
                             setTimeout(() => {
-                                btn.innerHTML = textoOriginal;
+                                btn.innerHTML = obtenerEtiquetaBotonBase(form);
                                 btn.classList.remove('btn-success', 'text-white');
                                 btn.classList.add('btn-warning', 'text-dark');
                             }, 2200);

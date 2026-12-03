@@ -77,7 +77,7 @@ function requiereRol(rolRequerido) {
 
 const verificarAdministrador = requiereRol('administrador');
 
-// Aplicar protección estricta a todas las rutas de este enrutador administrativo
+// Aplicar protección estricta a todas las rutas y subrutas administrativas (/dashboard, /dashboard/*, /opciones-sistema)
 router.use(['/dashboard', '/opciones-sistema'], verificarAdministrador);
 
 function renderizarDashboardSeguro(res, datos) {
@@ -92,7 +92,7 @@ function renderizarDashboardSeguro(res, datos) {
 
 // 2. Panel de control principal (Métricas analíticas - Solo Administrador)
 
-router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (req, res) => {
+router.get(['/dashboard', '/opciones-sistema'], async (req, res) => {
 
     try {
         // Ejecutar en paralelo las consultas analíticas y operativas del script SQL
@@ -100,6 +100,7 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
             [bajoStock],
             [proximosAVencer],
             [ventasPorDia],
+            [ventasHoyRows],
             [platoEstrellaRows],
             [pedidosReales],
             [proveedoresCompras],
@@ -125,6 +126,14 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
                 FROM ventas
                 GROUP BY DATE(fecha)
                 ORDER BY dia DESC
+            `),
+
+            // Total real vendido únicamente en la fecha actual (CURDATE())
+            pool.query(`
+                SELECT COALESCE(SUM(total), 0) AS total_hoy
+                FROM ventas
+                WHERE DATE(fecha) = CURDATE()
+                  AND COALESCE(estado, '') <> 'Cancelado'
             `),
 
             // Consulta 11: El plato más vendido (El plato estrella de Mamá Luz)
@@ -244,8 +253,8 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
             }))
             : [];
 
-        const totalVentasHoy = ventasPorDiaFormateadas.length > 0
-            ? ventasPorDiaFormateadas[0].total_dia
+        const totalVentasHoy = Array.isArray(ventasHoyRows) && ventasHoyRows.length > 0
+            ? Number(ventasHoyRows[0].total_hoy || 0)
             : 0;
 
         const platoEstrella = Array.isArray(platoEstrellaRows) && platoEstrellaRows.length > 0
@@ -314,6 +323,7 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
 
         renderizarDashboardSeguro(res, {
             etiqueta: 'Panel de Control - Comida Típica de Mamá Luz',
+            title: 'Panel de Control - Comida Típica de Mamá Luz',
             pedidos: pedidosFormateados,
             metricas: metricasAnaliticas,
             bajoStock: bajoStockFormateado,
@@ -333,6 +343,7 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
 
         renderizarDashboardSeguro(res, {
             etiqueta: 'Panel de Control - Comida Típica de Mamá Luz',
+            title: 'Panel de Control - Comida Típica de Mamá Luz',
             pedidos: [],
             metricas: {
                 bajoStock: [],
@@ -365,7 +376,7 @@ router.get(['/dashboard', '/opciones-sistema'], verificarAdministrador, async (r
 
 // 3. Acción operativa: Actualizar estado de una comanda con validación estricta y auditoría (Solo Administrador)
 
-router.post('/dashboard/actualizar-estado', verificarAdministrador, async (req, res) => {
+router.post('/dashboard/actualizar-estado', async (req, res) => {
     const idVenta = Number(req.body?.id_venta || 0);
     const nuevoEstado = String(req.body?.estado || '').trim();
     const estadosValidos = ['En cocina', 'En camino', 'Entregado', 'Cancelado'];
@@ -404,7 +415,7 @@ router.post('/dashboard/actualizar-estado', verificarAdministrador, async (req, 
 
 // 4. Acción administrativa: Actualizar stock o precio de un producto con validación y auditoría (Solo Administrador)
 
-router.post('/dashboard/actualizar-producto', verificarAdministrador, async (req, res) => {
+router.post('/dashboard/actualizar-producto', async (req, res) => {
     const idProducto = Number(req.body?.id_productos || req.body?.id_producto || 0);
     const stockNuevo = Number(req.body?.stock);
     const precioVentaNuevo = Number(req.body?.precio_venta);

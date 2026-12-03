@@ -71,11 +71,13 @@
             const soloFechaMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
             if (soloFechaMatch) {
                 const [, anio, mes, dia] = soloFechaMatch;
-                return `${Number(dia)}/${Number(mes)}/${anio}`;
+                return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${anio}`;
             }
             const dt = new Date(valorFecha);
             if (!isNaN(dt.getTime())) {
-                return `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`;
+                const diaStr = String(dt.getDate()).padStart(2, '0');
+                const mesStr = String(dt.getMonth() + 1).padStart(2, '0');
+                return `${diaStr}/${mesStr}/${dt.getFullYear()}`;
             }
             return str;
         }
@@ -485,12 +487,13 @@
 
     <%- include('Partials/footer') %>
 
-    <% if (esAdminDashboard) { %>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const inputBusqueda = document.getElementById('buscadorAdmin');
             const selectorTabla = document.getElementById('selectorTablaBD');
             const btnLimpiar = document.getElementById('btnLimpiarFiltroAdmin');
+
+            if (!inputBusqueda || !selectorTabla) return;
 
             const bloqueVentas = document.getElementById('bloqueVentasOperacion');
             const bloqueAlertas = document.getElementById('bloqueAlertasInventario');
@@ -500,24 +503,66 @@
 
             function filtrarFilas() {
                 const termino = (inputBusqueda.value || '').toLowerCase().trim();
-                document.querySelectorAll('table tbody tr').forEach(fila => {
-                    if (fila.cells.length === 1) return;
-                    const coincide = fila.textContent.toLowerCase().includes(termino);
-                    fila.style.display = coincide ? '' : 'none';
+
+                document.querySelectorAll('table').forEach(tabla => {
+                    const tbody = tabla.querySelector('tbody');
+                    if (!tbody) return;
+
+                    const filasDatos = Array.from(tbody.querySelectorAll('tr')).filter(
+                        tr => tr.cells.length > 1 && !tr.classList.contains('fila-sin-resultados-filtro')
+                    );
+                    if (filasDatos.length === 0) return;
+
+                    let visibles = 0;
+                    filasDatos.forEach(fila => {
+                        const coincide = !termino || fila.textContent.toLowerCase().includes(termino);
+                        fila.style.display = coincide ? '' : 'none';
+                        if (coincide) visibles++;
+                    });
+
+                    let filaAviso = tbody.querySelector('.fila-sin-resultados-filtro');
+                    if (visibles === 0 && termino) {
+                        const numColumnas = tabla.querySelectorAll('thead th').length || 1;
+                        if (!filaAviso) {
+                            filaAviso = document.createElement('tr');
+                            filaAviso.className = 'fila-sin-resultados-filtro';
+                            const td = document.createElement('td');
+                            td.colSpan = numColumnas;
+                            td.className = 'text-center text-muted py-3 small';
+                            filaAviso.appendChild(td);
+                            tbody.appendChild(filaAviso);
+                        }
+                        filaAviso.firstElementChild.textContent = `Sin coincidencias para "${inputBusqueda.value.trim()}".`;
+                        filaAviso.style.display = '';
+                    } else if (filaAviso) {
+                        filaAviso.style.display = 'none';
+                    }
                 });
             }
 
             function cambiarVistaTabla() {
                 const opcion = selectorTabla.value;
-                bloqueVentas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
-                bloqueAlertas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
-                bloqueProveedores.style.display = (opcion === 'resumen' || opcion === 'proveedores') ? '' : 'none';
-                panelProductos.style.display = (opcion === 'resumen' || opcion === 'productos') ? '' : 'none';
-                panelClientes.style.display = (opcion === 'resumen' || opcion === 'clientes') ? '' : 'none';
+                if (bloqueVentas) bloqueVentas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
+                if (bloqueAlertas) {
+                    bloqueAlertas.style.display = (opcion === 'resumen' || opcion === 'ventas') ? '' : 'none';
+                    bloqueAlertas.classList.toggle('col-lg-6', opcion === 'resumen');
+                }
+                if (bloqueProveedores) {
+                    bloqueProveedores.style.display = (opcion === 'resumen' || opcion === 'proveedores') ? '' : 'none';
+                    bloqueProveedores.classList.toggle('col-lg-6', opcion === 'resumen');
+                }
+                if (panelProductos) {
+                    panelProductos.style.display = (opcion === 'resumen' || opcion === 'productos') ? '' : 'none';
+                    panelProductos.classList.toggle('col-lg-7', opcion === 'resumen');
+                }
+                if (panelClientes) {
+                    panelClientes.style.display = (opcion === 'resumen' || opcion === 'clientes') ? '' : 'none';
+                    panelClientes.classList.toggle('col-lg-5', opcion === 'resumen');
+                }
             }
 
-            if (inputBusqueda) inputBusqueda.addEventListener('input', filtrarFilas);
-            if (selectorTabla) selectorTabla.addEventListener('change', cambiarVistaTabla);
+            inputBusqueda.addEventListener('input', filtrarFilas);
+            selectorTabla.addEventListener('change', cambiarVistaTabla);
             if (btnLimpiar) {
                 btnLimpiar.addEventListener('click', () => {
                     inputBusqueda.value = '';
@@ -528,7 +573,6 @@
             }
         });
     </script>
-    <% } %>
 
 </body>
 </html>

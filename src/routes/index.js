@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { pool } from "../database.js";
+import { pool, ejecutarTransaccion } from "../database.js";
 
 const router = Router();
 
@@ -492,8 +492,16 @@ router.post("/carrito/agregar", async (req, res) => {
         }
 
         const prod = filas[0];
-        if (Number(prod.stock || 0) < cantidad) {
-            return res.status(400).json({ ok: false, mensaje: `Stock insuficiente para ${prod.nombre}.` });
+        const stockDisponible = Number(prod.stock || 0);
+        const cantidadActualEnCarrito = carrito
+            .filter(item => !item.esExperiencia && (Number(item.id_producto) === Number(prod.id_productos) || item.plato === prod.nombre))
+            .reduce((acc, item) => acc + Number(item.cantidad || 0), 0);
+
+        if (stockDisponible <= 0 || (cantidadActualEnCarrito + cantidad) > stockDisponible) {
+            return res.status(400).json({
+                ok: false,
+                mensaje: `Stock insuficiente para ${prod.nombre} (disponibles: ${stockDisponible}).`
+            });
         }
 
         carrito.push({
@@ -773,8 +781,6 @@ router.post("/procesar-pago", async (req, res) => {
         return res.redirect("/menu");
     }
 
-    const connection = await pool.getConnection();
-
     try {
         const { metodoPago, efectivoConCuanto } = req.body || {};
         const pedidoPendiente = (req.session && req.session.pedidoPendiente) ? req.session.pedidoPendiente : {};
@@ -809,269 +815,289 @@ router.post("/procesar-pago", async (req, res) => {
             250
         );
 
-        await connection.beginTransaction();
-
-        // 1. Confidencialidad e Integridad: id_cliente proviene únicamente de la sesión autenticada (nunca de req.body)
-        let idCliente = usuarioActual.id_cliente ? Number(usuarioActual.id_cliente) : null;
-        if (!idCliente && usuarioActual.correo) {
-            const [clientesExistentes] = await connection.query(
-                "SELECT id_cliente, nombre FROM clientes WHERE LOWER(correo) = ? LIMIT 1",
-                [String(usuarioActual.correo).trim().toLowerCase()]
-            );
-            if (clientesExistentes.length > 0) {
-                idCliente = clientesExistentes[0].id_cliente;
-            }
-        }
-
-        // Sincronizar también el nombre real en la tabla clientes si el perfil autenticado ya fue personalizado
-        if (idCliente && nombreCliente && nombreCliente !== "Cliente Web") {
-            await connection.query(
-                "UPDATE clientes SET nombre = ? WHERE id_cliente = ? AND (nombre IS NULL OR TRIM(nombre) = '' OR LOWER(TRIM(nombre)) = 'cliente')",
-                [nombreCliente, idCliente]
-            ).catch(() => {});
-        }
-
-        // 2. Obtener o crear empleado asignado en la tabla empleados
-        const [empleadosExistentes] = await connection.query(
-            "SELECT id_empleado FROM empleados ORDER BY id_empleado ASC LIMIT 1"
-        );
-        let idEmpleado = empleadosExistentes.length > 0 ? empleadosExistentes[0].id_empleado : null;
-        if (!idEmpleado) {
-            const [insertEmpleado] = await connection.query(
-                "INSERT INTO empleados (nombre, cargo) VALUES (?, ?)",
-                ["Ana Bahos", "Chef Principal"]
-            );
-            idEmpleado = insertEmpleado.insertId;
-        }
-
-        // 3. Separar platos del restaurante vs reservas de Agroturismo / Ganadería / Cabañas
-        const platosCarrito = itemsCarrito.filter(it => !it.esExperiencia && !esIdExperiencia(it.id_producto));
-        const experienciasCarrito = itemsCarrito.filter(it => it.esExperiencia || esIdExperiencia(it.id_producto));
-
-        const itemsResueltos = [];
-        const reservasResueltas = [];
-        let subtotalCalculado = 0;
-
-        for (const item of platosCarrito) {
-            const cantidadSolicitada = Number(item.cantidad);
-            if (!Number.isInteger(cantidadSolicitada) || cantidadSolicitada <= 0 || cantidadSolicitada > 50) {
-                throw new Error(`Cantidad inválida para "${item.plato}"`);
+        const resultadoTx = await ejecutarTransaccion(async (connection) => {
+            // 1. Confidencialidad e Integridad: id_cliente proviene únicamente de la sesión autenticada (nunca de req.body)
+            let idCliente = usuarioActual.id_cliente ? Number(usuarioActual.id_cliente) : null;
+            if (!idCliente && usuarioActual.correo) {
+                const [clientesExistentes] = await connection.query(
+                    "SELECT id_cliente, nombre FROM clientes WHERE LOWER(correo) = ? LIMIT 1",
+                    [String(usuarioActual.correo).trim().toLowerCase()]
+                );
+                if (clientesExistentes.length > 0) {
+                    idCliente = clientesExistentes[0].id_cliente;
+                }
             }
 
-            const [prodRows] = item.id_producto
-                ? await connection.query(
-                    "SELECT id_productos, nombre, precio_venta, stock FROM productos WHERE id_productos = ? FOR UPDATE",
-                    [Number(item.id_producto)]
-                )
-                : await connection.query(
-                    "SELECT id_productos, nombre, precio_venta, stock FROM productos WHERE nombre = ? FOR UPDATE",
-                    [item.plato]
+            // Sincronizar también el nombre real en la tabla clientes si el perfil autenticado ya fue personalizado
+            if (idCliente && nombreCliente && nombreCliente !== "Cliente Web") {
+                await connection.query(
+                    "UPDATE clientes SET nombre = ? WHERE id_cliente = ? AND (nombre IS NULL OR TRIM(nombre) = '' OR LOWER(TRIM(nombre)) = 'cliente')",
+                    [nombreCliente, idCliente]
+                ).catch(() => {});
+            }
+
+            // 2. Obtener o crear empleado asignado en la tabla empleados
+            const [empleadosExistentes] = await connection.query(
+                "SELECT id_empleado FROM empleados ORDER BY id_empleado ASC LIMIT 1"
+            );
+            let idEmpleado = empleadosExistentes.length > 0 ? empleadosExistentes[0].id_empleado : null;
+            if (!idEmpleado) {
+                const [insertEmpleado] = await connection.query(
+                    "INSERT INTO empleados (nombre, cargo) VALUES (?, ?)",
+                    ["Ana Bahos", "Chef Principal"]
+                );
+                idEmpleado = insertEmpleado.insertId;
+            }
+
+            // 3. Separar platos del restaurante vs reservas de Agroturismo / Ganadería / Cabañas
+            const platosCarrito = itemsCarrito.filter(it => !it.esExperiencia && !esIdExperiencia(it.id_producto));
+            const experienciasCarrito = itemsCarrito.filter(it => it.esExperiencia || esIdExperiencia(it.id_producto));
+
+            const itemsResueltos = [];
+            const reservasResueltas = [];
+            let subtotalCalculado = 0;
+
+            for (const item of platosCarrito) {
+                const cantidadSolicitada = Number(item.cantidad);
+                if (!Number.isInteger(cantidadSolicitada) || cantidadSolicitada <= 0 || cantidadSolicitada > 50) {
+                    throw new Error(`Cantidad inválida para "${item.plato}"`);
+                }
+
+                const [prodRows] = item.id_producto
+                    ? await connection.query(
+                        "SELECT id_productos, nombre, precio_venta, stock FROM productos WHERE id_productos = ? FOR UPDATE",
+                        [Number(item.id_producto)]
+                    )
+                    : await connection.query(
+                        "SELECT id_productos, nombre, precio_venta, stock FROM productos WHERE nombre = ? FOR UPDATE",
+                        [item.plato]
+                    );
+
+                if (prodRows.length === 0) {
+                    throw new Error(`Producto no encontrado en BD: ${item.plato}`);
+                }
+
+                const prod = prodRows[0];
+                const stockActual = Number(prod.stock);
+                const precioUnitario = Number(prod.precio_venta);
+
+                if (stockActual < cantidadSolicitada) {
+                    throw new Error(
+                        `Stock insuficiente para "${prod.nombre}". Disponible: ${stockActual}, solicitado: ${cantidadSolicitada}`
+                    );
+                }
+
+                const detallePersonalizacion = [item.opcionSabor, item.observacionPlato]
+                    .filter(Boolean)
+                    .join(" | ")
+                    .slice(0, 150) || null;
+
+                itemsResueltos.push({
+                    id_productos: prod.id_productos,
+                    nombre: prod.nombre,
+                    cantidad: cantidadSolicitada,
+                    precio: precioUnitario,
+                    personalizacion: detallePersonalizacion
+                });
+
+                subtotalCalculado += precioUnitario * cantidadSolicitada;
+            }
+
+            for (const expItem of experienciasCarrito) {
+                const cantidadPersonas = Number(expItem.cantidad);
+                if (!Number.isInteger(cantidadPersonas) || cantidadPersonas <= 0 || cantidadPersonas > 50) {
+                    throw new Error(`Cantidad de cupos inválida para "${expItem.plato}"`);
+                }
+
+                const expInfo = await resolverExperienciaServidor(
+                    expItem.id_producto,
+                    expItem.nombreBase || expItem.plato,
+                    expItem.precio,
+                    connection
                 );
 
-            if (prodRows.length === 0) {
-                throw new Error(`Producto no encontrado en BD: ${item.plato}`);
+                const fechaInicio = /^\d{4}-\d{2}-\d{2}$/.test(String(expItem.fechaReserva || ""))
+                    ? String(expItem.fechaReserva)
+                    : new Date().toISOString().slice(0, 10);
+
+                const totalReserva = expInfo.tarifa * cantidadPersonas;
+                reservasResueltas.push({
+                    id_servicio: expInfo.id_servicio,
+                    nombre: expItem.plato || expInfo.nombre,
+                    cantidad: cantidadPersonas,
+                    precio: expInfo.tarifa,
+                    total: totalReserva,
+                    fecha_inicio: fechaInicio,
+                    observaciones: sanearTextoObservacion(expItem.observacionPlato || observacionesVenta, 250)
+                });
+
+                subtotalCalculado += totalReserva;
             }
 
-            const prod = prodRows[0];
-            const stockActual = Number(prod.stock);
-            const precioUnitario = Number(prod.precio_venta);
-
-            if (stockActual < cantidadSolicitada) {
-                throw new Error(
-                    `Stock insuficiente para "${prod.nombre}". Disponible: ${stockActual}, solicitado: ${cantidadSolicitada}`
-                );
-            }
-
-            const detallePersonalizacion = [item.opcionSabor, item.observacionPlato]
-                .filter(Boolean)
-                .join(" | ")
-                .slice(0, 150) || null;
-
-            itemsResueltos.push({
-                id_productos: prod.id_productos,
-                nombre: prod.nombre,
-                cantidad: cantidadSolicitada,
-                precio: precioUnitario,
-                personalizacion: detallePersonalizacion
-            });
-
-            subtotalCalculado += precioUnitario * cantidadSolicitada;
-        }
-
-        for (const expItem of experienciasCarrito) {
-            const cantidadPersonas = Number(expItem.cantidad);
-            if (!Number.isInteger(cantidadPersonas) || cantidadPersonas <= 0 || cantidadPersonas > 50) {
-                throw new Error(`Cantidad de cupos inválida para "${expItem.plato}"`);
-            }
-
-            const expInfo = await resolverExperienciaServidor(
-                expItem.id_producto,
-                expItem.nombreBase || expItem.plato,
-                expItem.precio,
+            // 4. Revalidar cupón y calcular descuento y total finales en el servidor
+            const { cupon: cuponValido, descuento: descuentoValido } = await calcularDescuentoServidor(
+                pedidoPendiente.cuponAplicado,
+                subtotalCalculado,
                 connection
             );
+            const totalCalculado = Math.max(0, subtotalCalculado - descuentoValido);
 
-            const fechaInicio = /^\d{4}-\d{2}-\d{2}$/.test(String(expItem.fechaReserva || ""))
-                ? String(expItem.fechaReserva)
-                : new Date().toISOString().slice(0, 10);
+            let idVenta = null;
+            let numeroOrden = "";
 
-            const totalReserva = expInfo.tarifa * cantidadPersonas;
-            reservasResueltas.push({
-                id_servicio: expInfo.id_servicio,
-                nombre: expItem.plato || expInfo.nombre,
-                cantidad: cantidadPersonas,
-                precio: expInfo.tarifa,
-                total: totalReserva,
-                fecha_inicio: fechaInicio,
-                observaciones: sanearTextoObservacion(expItem.observacionPlato || observacionesVenta, 250)
-            });
+            // 5. Registrar venta de platos en `ventas` y `detalle_venta` si hay productos del restaurante
+            if (itemsResueltos.length > 0) {
+                const subtotalPlatos = itemsResueltos.reduce((acc, it) => acc + (it.precio * it.cantidad), 0);
+                const descuentoPlatos = Math.min(descuentoValido, subtotalPlatos);
+                const totalPlatos = Math.max(0, subtotalPlatos - descuentoPlatos);
 
-            subtotalCalculado += totalReserva;
-        }
-
-        // 4. Revalidar cupón y calcular descuento y total finales en el servidor
-        const { cupon: cuponValido, descuento: descuentoValido } = await calcularDescuentoServidor(
-            pedidoPendiente.cuponAplicado,
-            subtotalCalculado,
-            connection
-        );
-        const totalCalculado = Math.max(0, subtotalCalculado - descuentoValido);
-
-        let idVenta = null;
-        let numeroOrden = "";
-
-        // 5. Registrar venta de platos en `ventas` y `detalle_venta` si hay productos del restaurante
-        if (itemsResueltos.length > 0) {
-            const subtotalPlatos = itemsResueltos.reduce((acc, it) => acc + (it.precio * it.cantidad), 0);
-            const descuentoPlatos = Math.min(descuentoValido, subtotalPlatos);
-            const totalPlatos = Math.max(0, subtotalPlatos - descuentoPlatos);
-
-            let ventaResult;
-            try {
-                [ventaResult] = await connection.query(
-                    `INSERT INTO ventas (
-                        id_cliente,
-                        cliente_ocasional,
-                        telefono_entrega,
-                        direccion_entrega,
-                        modalidad_entrega,
-                        codigo_cupon,
-                        descuento,
-                        id_empleado,
-                        metodo_pago,
-                        estado,
-                        observaciones,
-                        total
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'En cocina', ?, ?)`,
-                    [
-                        idCliente,
-                        nombreCliente,
-                        telefonoEntrega,
-                        direccionEntrega,
-                        modalidadEntrega,
-                        cuponValido || null,
-                        descuentoPlatos,
-                        idEmpleado,
-                        nombreMetodo,
-                        observacionesVenta,
-                        totalPlatos
-                    ]
-                );
-            } catch (errVentaCol) {
-                if (errVentaCol && errVentaCol.code === "ER_BAD_FIELD_ERROR") {
+                let ventaResult;
+                try {
                     [ventaResult] = await connection.query(
                         `INSERT INTO ventas (
                             id_cliente,
                             cliente_ocasional,
+                            telefono_entrega,
+                            direccion_entrega,
+                            modalidad_entrega,
+                            codigo_cupon,
+                            descuento,
                             id_empleado,
                             metodo_pago,
                             estado,
+                            observaciones,
                             total
-                        ) VALUES (?, ?, ?, ?, 'En cocina', ?)`,
-                        [idCliente, nombreCliente, idEmpleado, nombreMetodo, totalPlatos]
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'En cocina', ?, ?)`,
+                        [
+                            idCliente,
+                            nombreCliente,
+                            telefonoEntrega,
+                            direccionEntrega,
+                            modalidadEntrega,
+                            cuponValido || null,
+                            descuentoPlatos,
+                            idEmpleado,
+                            nombreMetodo,
+                            observacionesVenta,
+                            totalPlatos
+                        ]
                     );
-                } else {
-                    throw errVentaCol;
-                }
-            }
-
-            idVenta = ventaResult.insertId;
-            numeroOrden = `#${idVenta}`;
-
-            await connection.query(
-                "UPDATE ventas SET numero_orden = ? WHERE id_venta = ?",
-                [numeroOrden, idVenta]
-            );
-
-            for (const det of itemsResueltos) {
-                try {
-                    await connection.query(
-                        "INSERT INTO detalle_venta (id_venta, id_productos, cantidad, precio, personalizacion) VALUES (?, ?, ?, ?, ?)",
-                        [idVenta, det.id_productos, det.cantidad, det.precio, det.personalizacion]
-                    );
-                } catch (errDetCol) {
-                    if (errDetCol && errDetCol.code === "ER_BAD_FIELD_ERROR") {
-                        await connection.query(
-                            "INSERT INTO detalle_venta (id_venta, id_productos, cantidad, precio) VALUES (?, ?, ?, ?)",
-                            [idVenta, det.id_productos, det.cantidad, det.precio]
+                } catch (errVentaCol) {
+                    if (errVentaCol && errVentaCol.code === "ER_BAD_FIELD_ERROR") {
+                        [ventaResult] = await connection.query(
+                            `INSERT INTO ventas (
+                                id_cliente,
+                                cliente_ocasional,
+                                id_empleado,
+                                metodo_pago,
+                                estado,
+                                total
+                            ) VALUES (?, ?, ?, ?, 'En cocina', ?)`,
+                            [idCliente, nombreCliente, idEmpleado, nombreMetodo, totalPlatos]
                         );
                     } else {
-                        throw errDetCol;
+                        throw errVentaCol;
+                    }
+                }
+
+                idVenta = ventaResult.insertId;
+                numeroOrden = `#${idVenta}`;
+
+                await connection.query(
+                    "UPDATE ventas SET numero_orden = ? WHERE id_venta = ?",
+                    [numeroOrden, idVenta]
+                );
+
+                for (const det of itemsResueltos) {
+                    try {
+                        await connection.query(
+                            "INSERT INTO detalle_venta (id_venta, id_productos, cantidad, precio, personalizacion) VALUES (?, ?, ?, ?, ?)",
+                            [idVenta, det.id_productos, det.cantidad, det.precio, det.personalizacion]
+                        );
+                    } catch (errDetCol) {
+                        if (errDetCol && errDetCol.code === "ER_BAD_FIELD_ERROR") {
+                            await connection.query(
+                                "INSERT INTO detalle_venta (id_venta, id_productos, cantidad, precio) VALUES (?, ?, ?, ?)",
+                                [idVenta, det.id_productos, det.cantidad, det.precio]
+                            );
+                        } else {
+                            throw errDetCol;
+                        }
                     }
                 }
             }
-        }
 
-        // 6. Registrar reservas de Agroturismo / Ganadería / Cabañas en `reservas_agroturismo`
-        for (const resAgro of reservasResueltas) {
-            const codigoReserva = `RES-${Date.now().toString().slice(-5)}`;
-            await connection.query(
-                `INSERT INTO reservas_agroturismo (
-                    codigo_reserva,
-                    id_cliente,
-                    nombre_visitante,
-                    telefono_visitante,
-                    id_servicio,
-                    fecha_inicio,
-                    fecha_fin,
-                    cantidad_personas,
-                    total,
-                    estado,
-                    observaciones
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmada', ?)`,
-                [
-                    codigoReserva,
-                    idCliente,
-                    nombreCliente,
-                    telefonoEntrega,
-                    resAgro.id_servicio,
-                    resAgro.fecha_inicio,
-                    resAgro.fecha_inicio,
-                    resAgro.cantidad,
-                    resAgro.total,
-                    resAgro.observaciones
-                ]
-            ).catch(() => {});
+            // 6. Registrar reservas de Agroturismo / Ganadería / Cabañas en `reservas_agroturismo`
+            for (const resAgro of reservasResueltas) {
+                const codigoReserva = `RES-${Date.now().toString().slice(-5)}`;
+                await connection.query(
+                    `INSERT INTO reservas_agroturismo (
+                        codigo_reserva,
+                        id_cliente,
+                        nombre_visitante,
+                        telefono_visitante,
+                        id_servicio,
+                        fecha_inicio,
+                        fecha_fin,
+                        cantidad_personas,
+                        total,
+                        estado,
+                        observaciones
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmada', ?)`,
+                    [
+                        codigoReserva,
+                        idCliente,
+                        nombreCliente,
+                        telefonoEntrega,
+                        resAgro.id_servicio,
+                        resAgro.fecha_inicio,
+                        resAgro.fecha_inicio,
+                        resAgro.cantidad,
+                        resAgro.total,
+                        resAgro.observaciones
+                    ]
+                ).catch(() => {});
 
-            if (!numeroOrden) {
-                numeroOrden = codigoReserva;
+                if (!numeroOrden) {
+                    numeroOrden = codigoReserva;
+                }
             }
-        }
 
-        // 7. Generar notificación automática al cliente autenticado si tiene id_cliente
-        if (idCliente) {
-            await connection.query(
-                `INSERT INTO notificaciones (id_cliente, tipo, texto, enlace, leida)
-                 VALUES (?, ?, ?, '/menu', 0)`,
-                [
-                    idCliente,
-                    `¡Solicitud ${numeroOrden} Confirmada!`,
-                    `Tu orden/reserva por $${totalCalculado.toLocaleString("es-CO")} fue registrada con éxito.`
-                ]
-            ).catch(() => {});
-        }
+            // 7. Generar notificación automática al cliente autenticado si tiene id_cliente
+            if (idCliente) {
+                await connection.query(
+                    `INSERT INTO notificaciones (id_cliente, tipo, texto, enlace, leida)
+                     VALUES (?, ?, ?, '/menu', 0)`,
+                    [
+                        idCliente,
+                        `¡Solicitud ${numeroOrden} Confirmada!`,
+                        `Tu orden/reserva por $${totalCalculado.toLocaleString("es-CO")} fue registrada con éxito.`
+                    ]
+                ).catch(() => {});
+            }
 
-        await connection.commit();
+            return {
+                idVenta,
+                numeroOrden,
+                itemsResueltos,
+                reservasResueltas,
+                subtotalCalculado,
+                cuponValido,
+                descuentoValido,
+                totalCalculado
+            };
+        });
+
+        const {
+            idVenta,
+            numeroOrden,
+            itemsResueltos,
+            reservasResueltas,
+            subtotalCalculado,
+            cuponValido,
+            descuentoValido,
+            totalCalculado
+        } = resultadoTx;
 
         const resumenTodosItems = [
             ...itemsResueltos.map(it => ({ plato: it.nombre, cantidad: it.cantidad, precio: it.precio })),
@@ -1094,12 +1120,7 @@ router.post("/procesar-pago", async (req, res) => {
         const mensajeRespuesta =
             `¡Tu pago mediante ${nombreMetodo} ha sido registrado con éxito! 🛵 Tu solicitud ya está confirmada.`;
 
-        if (req.session) {
-            req.session.carrito = [];
-            delete req.session.pedidoPendiente;
-        }
-
-        res.render("confirmacion", {
+        const datosConfirmacion = {
             etiqueta: "Confirmación de Pedido - Comida Típica de Mamá Luz",
             idVenta: idVenta || 0,
             numeroOrden,
@@ -1114,17 +1135,24 @@ router.post("/procesar-pago", async (req, res) => {
             usuario: usuarioActual,
             mensaje: mensajeRespuesta,
             pagina: "menu"
-        });
+        };
+
+        if (req.session) {
+            req.session.carrito = [];
+            delete req.session.pedidoPendiente;
+            return req.session.save(() => {
+                res.render("confirmacion", datosConfirmacion);
+            });
+        }
+
+        res.render("confirmacion", datosConfirmacion);
     } catch (error) {
-        await connection.rollback();
         console.error("Error en transacción /procesar-pago:", error.message);
         res.status(400).send(
             error.message && error.message.startsWith("Stock insuficiente")
                 ? error.message
                 : "Error al registrar la venta y actualizar el inventario en la base de datos."
         );
-    } finally {
-        connection.release();
     }
 });
 
