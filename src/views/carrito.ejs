@@ -536,12 +536,15 @@
             );
         }
 
-        // Prevención de doble envío en formularios críticos del carrito (Disponibilidad)
+        // Prevención de doble enlace y doble envío en formularios críticos del carrito
         function bloquearDobleEnvioFormulario(formulario, textoProcesando) {
-            if (!formulario) return;
+            if (!formulario || formulario.dataset.bloqueoActivo === "1") return;
+            formulario.dataset.bloqueoActivo = "1";
+
             formulario.addEventListener("submit", function (e) {
                 if (formulario.dataset.enviando === "true") {
                     e.preventDefault();
+                    e.stopImmediatePropagation();
                     return;
                 }
                 formulario.dataset.enviando = "true";

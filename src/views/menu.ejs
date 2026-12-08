@@ -409,11 +409,15 @@
                 filtrarPlatosMenu();
             });
 
-            // Envío asíncrono de pedidos para mantener posición en el menú y actualizar contadores al instante
+            // Envío asíncrono protegido contra doble listener y doble envío
             document.querySelectorAll(".form-pedir-menu").forEach((form) => {
+                if (form.dataset.listenerPedir === "1") return;
+                form.dataset.listenerPedir = "1";
+
                 form.addEventListener("submit", async (e) => {
                     if (!window.fetch) return;
                     e.preventDefault();
+                    e.stopImmediatePropagation();
 
                     if (form.dataset.enviando === "true") return;
 
@@ -458,7 +462,11 @@
 
                         const contentType = respuesta.headers.get("content-type") || "";
                         if (!contentType.includes("application/json")) {
-                            form.submit();
+                            if (respuesta.redirected && respuesta.url) {
+                                window.location.href = respuesta.url;
+                            } else {
+                                window.location.reload();
+                            }
                             return;
                         }
 
