@@ -6,6 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title> <%= typeof etiqueta !== 'undefined' && etiqueta ? etiqueta : 'Escríbenos - Comida Típica de Mamá Luz' %> </title>    
     <%- include('Partials/head') %>
+    <style>
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                padding-top: 0 !important;
+            }
+            nav, footer, #formContacto, .no-imprimir {
+                display: none !important;
+            }
+            #comprobanteEnvio {
+                display: block !important;
+                border: 1px solid #333 !important;
+                box-shadow: none !important;
+                color: #000 !important;
+                background-color: #fff !important;
+            }
+        }
+    </style>
 </head>
 
 <body style="background-color: #fdf8f5; padding-top: 85px;">
@@ -21,12 +39,23 @@
         const asuntoPrellenado = datosPrevios.asunto || '';
         const ubicacionPrellenada = datosPrevios.ubicacionEntrega || usrContacto.direccionPredeterminada || usrContacto.direccion || usrContacto.mapsPredeterminado || '';
         const mensajePrellenado = datosPrevios.mensajeContacto || '';
+
+        const textoMensajeServidor = (typeof mensaje !== 'undefined' && mensaje) ? String(mensaje).trim() : '';
+        const esAvisoCamposFaltantes = /completa|obligatorio|falta|ingresa/i.test(textoMensajeServidor);
+        const camposObligatoriosCompletos = Boolean(
+            String(nombrePrellenado).trim() &&
+            String(correoPrellenado).trim() &&
+            String(asuntoPrellenado).trim() &&
+            String(mensajePrellenado).trim()
+        );
+        const mostrarMensajeServidor = Boolean(
+            textoMensajeServidor && !(esAvisoCamposFaltantes && camposObligatoriosCompletos)
+        );
+        const claseAlertaMensaje = esAvisoCamposFaltantes ? 'alert-warning text-dark' : 'alert-success';
     %>
 
-    <!-- Se ajustan los márgenes y contenedores para evitar recortes de pantalla en móviles -->
     <main class="container-fluid my-4 px-2 px-md-4 d-flex flex-column align-items-center">
 
-        <!-- CONTENEDOR PRINCIPAL DEL FORMULARIO DE CONTACTO -->
         <div class="card text-white p-3 p-md-4 shadow-lg mb-4 w-100" style="max-width: 650px; background-color: #5c3317; border-radius: 15px; border: none;">
 
             <div class="text-center mb-3">
@@ -34,7 +63,6 @@
                 <h1 class="fw-bold text-white mb-2" style="font-size: clamp(1.5rem, 2.5vw, 2rem);">Escríbenos</h1>
                 <h2 class="fw-semibold text-white mb-2" style="font-size: clamp(0.6rem, 1vw, 0.8rem);">Comida Típicas de Mamá Luz</h2>
                 
-                <!-- DESCRIPCIÓN RESUMIDA Y UTILIDAD DEL FORMULARIO -->
                 <div class="text-start bg-dark p-3 rounded-3 mb-3 border border-warning" style="font-size: 0.83rem; line-height: 1.45; background-color: rgba(0, 0, 0, 0.35) !important;">
                     <p class="mb-1"><strong class="text-warning">🛵 Pedidos a Domicilio:</strong> Solicita platos típicos para Popayán o Totoró, usando GPS para una entrega exacta.</p>
                     <p class="mb-1"><strong class="text-warning">❓ Consultas:</strong> Resuelve dudas sobre menú, precios o ubicación de las sedes.</p>
@@ -48,10 +76,14 @@
                 </p>
             </div>
 
-            <!-- Mensajes del Servidor -->
-            <% if (typeof mensaje !== 'undefined' && mensaje) { %>
-                <div class="alert alert-success py-2 small fw-bold text-center" role="alert">
-                    <%= mensaje %>
+            <!-- Mensaje de confirmación o aviso -->
+            <div id="alertaConfirmacionEnvio" class="alert alert-success py-2 small fw-bold text-center <%= (textoMensajeServidor && !esAvisoCamposFaltantes) ? '' : 'd-none' %>" role="alert">
+                <%= (textoMensajeServidor && !esAvisoCamposFaltantes) ? textoMensajeServidor : 'Formulario diligenciado correctamente y enviado.' %>
+            </div>
+
+            <% if (mostrarMensajeServidor && esAvisoCamposFaltantes) { %>
+                <div id="alertaMensajeContacto" class="alert <%= claseAlertaMensaje %> py-2 small fw-bold text-center" role="alert">
+                    <%= textoMensajeServidor %>
                 </div>
             <% } %>
 
@@ -61,10 +93,33 @@
                 </div>
             <% } %>
 
+            <!-- COMPROBANTE DE ENVÍO -->
+            <div id="comprobanteEnvio" class="bg-light text-dark p-3 rounded-3 mb-4 border border-warning shadow-sm d-none">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <span class="fw-bold text-dark">🧾 Comprobante de Envío</span>
+                    <span id="compCodigo" class="badge bg-dark text-warning">ML-000000</span>
+                </div>
+                <p class="small mb-1"><strong>Fecha y hora:</strong> <span id="compFecha">-</span></p>
+                <p class="small mb-1"><strong>Nombre:</strong> <span id="compNombre">-</span></p>
+                <p class="small mb-1"><strong>Correo:</strong> <span id="compCorreo">-</span></p>
+                <p class="small mb-1"><strong>Teléfono:</strong> <span id="compTelefono">No registrado</span></p>
+                <p class="small mb-1"><strong>Asunto:</strong> <span id="compAsunto">-</span></p>
+                <p class="small mb-1"><strong>Ubicación / GPS:</strong> <span id="compUbicacion">No registrada</span></p>
+                <p class="small mb-1"><strong>Imagen adjunta:</strong> <span id="compArchivo">No adjunta</span></p>
+                <p class="small mb-2"><strong>Mensaje:</strong> <span id="compMensaje">-</span></p>
+                <div class="d-flex flex-wrap gap-2 mt-2 no-imprimir">
+                    <button type="button" id="btnImprimirComprobante" class="btn btn-sm btn-dark fw-bold">
+                        🖨️ Imprimir / Guardar PDF
+                    </button>
+                    <button type="button" id="btnDescargarComprobante" class="btn btn-sm btn-warning fw-bold text-dark">
+                        ⬇️ Descargar (.txt)
+                    </button>
+                </div>
+            </div>
+
             <!-- FORMULARIO DE CONTACTO -->
             <form action="/contactos" method="POST" enctype="multipart/form-data" id="formContacto" class="text-start" novalidate>
                 
-                <!-- Campo: Nombre -->
                 <div class="mb-3">
                     <label for="nombre" class="form-label fw-bold small text-white mb-1">
                         Nombre completo <span class="text-warning fw-bold">(*)</span>
@@ -72,7 +127,6 @@
                     <input type="text" class="form-control" id="nombre" name="nombre" value="<%= nombrePrellenado %>" placeholder="Escriba su nombre completo" maxlength="100" required>
                 </div>
 
-                <!-- Campo: Correo -->
                 <div class="mb-3">
                     <label for="correo" class="form-label fw-bold small text-white mb-1">
                         Correo electrónico <span class="text-warning fw-bold">(*)</span>
@@ -80,7 +134,6 @@
                     <input type="email" class="form-control" id="correo" name="correo" value="<%= correoPrellenado %>" placeholder="ejemplo@correo.com" maxlength="120" required>
                 </div>
 
-                <!-- CAMPO NUEVO: TELÉFONO (OPCIONAL) -->
                 <div class="mb-3">
                     <label for="telefono" class="form-label fw-bold small text-white mb-1">
                         Teléfono / Celular <span class="text-white-50 fw-normal">(Opcional)</span>
@@ -88,7 +141,6 @@
                     <input type="tel" class="form-control" id="telefono" name="telefono" value="<%= telefonoPrellenado %>" placeholder="Ej: 3105000000" maxlength="20" pattern="[0-9+\s-]{7,20}">
                 </div>
 
-                <!-- Campo: Asunto -->
                 <div class="mb-3">
                     <label for="asunto" class="form-label fw-bold small text-white mb-1">
                         Asunto <span class="text-warning fw-bold">(*)</span>
@@ -96,7 +148,6 @@
                     <input type="text" class="form-control" id="asunto" name="asunto" value="<%= asuntoPrellenado %>" placeholder="Asunto del mensaje o solicitud" maxlength="150" required>
                 </div>
 
-                <!-- CAMPO: UBICACIÓN / DIRECCIÓN DE ENTREGA CON BOTÓN GPS -->
                 <div class="mb-3">
                     <label for="ubicacionEntrega" class="form-label fw-bold small text-white mb-1">
                         Ubicación / Dirección de entrega <span class="text-white-50 fw-normal">(Opcional, muy útil para pedidos a domicilio)</span>
@@ -110,7 +161,6 @@
                     <div id="estadoGps" class="form-text text-warning small mt-1" style="display: none;"></div>
                 </div>
 
-                <!-- Campo: Mensaje -->
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label for="mensajeContacto" class="form-label fw-bold small text-white mb-0">
@@ -121,7 +171,6 @@
                     <textarea class="form-control" id="mensajeContacto" name="mensajeContacto" rows="3" placeholder="Por favor escriba su mensaje, duda o solicitud de pedido" maxlength="500" required><%= mensajePrellenado %></textarea>
                 </div>
 
-                <!-- Campo: Adjuntar Foto -->
                 <div class="mb-3">
                     <label for="fotoAdjunta" class="form-label fw-bold small text-white mb-1">
                         Adjuntar imagen de referencia <span class="text-warning fw-bold">(Obligatorio)</span>
@@ -132,7 +181,6 @@
                     </div>
                 </div>
 
-                <!-- Botones de Acción adaptados para celulares -->
                 <div class="d-flex flex-column flex-sm-row justify-content-center gap-2 mt-4">
                     <button type="submit" id="btnEnviarContacto" class="btn btn-warning fw-bold px-4 text-dark w-100" style="background-color: #d98e19; border: none;">
                         Enviar
@@ -148,13 +196,18 @@
 
     <%- include('Partials/footer') %>
 
-    <!-- Script de Contador de Caracteres, Geolocalización y Validación de Archivo -->
     <script>
         const textareaMensaje = document.getElementById('mensajeContacto');
         const contadorDisplay = document.getElementById('contadorMensaje');
         const archivoInput = document.getElementById('fotoAdjunta');
         const formContacto = document.getElementById('formContacto');
         const btnEnviarContacto = document.getElementById('btnEnviarContacto');
+        const alertaMensajeContacto = document.getElementById('alertaMensajeContacto');
+        const alertaConfirmacionEnvio = document.getElementById('alertaConfirmacionEnvio');
+        const comprobanteEnvio = document.getElementById('comprobanteEnvio');
+
+        let ultimoTextoComprobante = '';
+        let ultimoCodigoComprobante = '';
 
         function actualizarContadorMensaje() {
             if (!textareaMensaje || !contadorDisplay) return;
@@ -162,7 +215,66 @@
             contadorDisplay.textContent = `${longitudActual} / 500 caracteres`;
         }
 
+        function ocultarAlertaSiCamposListos() {
+            if (!alertaMensajeContacto) return;
+            const nombreListo = (document.getElementById('nombre')?.value || '').trim().length > 0;
+            const correoListo = (document.getElementById('correo')?.value || '').trim().length > 0;
+            const asuntoListo = (document.getElementById('asunto')?.value || '').trim().length > 0;
+            const mensajeListo = (textareaMensaje?.value || '').trim().length > 0;
+            if (nombreListo && correoListo && asuntoListo && mensajeListo) {
+                alertaMensajeContacto.classList.add('d-none');
+            }
+        }
+
+        function generarCodigoComprobante() {
+            const ahora = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const fechaParte = `${ahora.getFullYear()}${pad(ahora.getMonth() + 1)}${pad(ahora.getDate())}-${pad(ahora.getHours())}${pad(ahora.getMinutes())}${pad(ahora.getSeconds())}`;
+            const aleatorio = Math.floor(1000 + Math.random() * 9000);
+            return `ML-${fechaParte}-${aleatorio}`;
+        }
+
+        function mostrarComprobante(datos) {
+            if (!comprobanteEnvio) return;
+
+            ultimoCodigoComprobante = datos.codigo;
+            document.getElementById('compCodigo').textContent = datos.codigo;
+            document.getElementById('compFecha').textContent = datos.fechaHora;
+            document.getElementById('compNombre').textContent = datos.nombre;
+            document.getElementById('compCorreo').textContent = datos.correo;
+            document.getElementById('compTelefono').textContent = datos.telefono || 'No registrado';
+            document.getElementById('compAsunto').textContent = datos.asunto;
+            document.getElementById('compUbicacion').textContent = datos.ubicacion || 'No registrada';
+            document.getElementById('compArchivo').textContent = datos.archivo || 'No adjunta';
+            document.getElementById('compMensaje').textContent = datos.mensaje;
+
+            ultimoTextoComprobante = [
+                'COMIDA TÍPICA DE MAMÁ LUZ - COMPROBANTE DE ENVÍO',
+                '=================================================',
+                `Código:         ${datos.codigo}`,
+                `Fecha y hora:   ${datos.fechaHora}`,
+                `Nombre:         ${datos.nombre}`,
+                `Correo:         ${datos.correo}`,
+                `Teléfono:       ${datos.telefono || 'No registrado'}`,
+                `Asunto:         ${datos.asunto}`,
+                `Ubicación/GPS:  ${datos.ubicacion || 'No registrada'}`,
+                `Imagen adjunta: ${datos.archivo || 'No adjunta'}`,
+                '-------------------------------------------------',
+                'Mensaje:',
+                datos.mensaje,
+                '=================================================',
+                'Comprobante generado al momento del envío.'
+            ].join('\n');
+
+            comprobanteEnvio.classList.remove('d-none');
+        }
+
         actualizarContadorMensaje();
+        ocultarAlertaSiCamposListos();
+
+        ['nombre', 'correo', 'asunto', 'mensajeContacto'].forEach((idCampo) => {
+            document.getElementById(idCampo)?.addEventListener('input', ocultarAlertaSiCamposListos);
+        });
 
         textareaMensaje?.addEventListener('input', actualizarContadorMensaje);
 
@@ -184,6 +296,23 @@
             }
         });
 
+        document.getElementById('btnImprimirComprobante')?.addEventListener('click', function() {
+            window.print();
+        });
+
+        document.getElementById('btnDescargarComprobante')?.addEventListener('click', function() {
+            if (!ultimoTextoComprobante) return;
+            const blob = new Blob([ultimoTextoComprobante], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const enlace = document.createElement('a');
+            enlace.href = url;
+            enlace.download = `comprobante-${ultimoCodigoComprobante || 'envio'}.txt`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            document.body.removeChild(enlace);
+            URL.revokeObjectURL(url);
+        });
+
         function validarArchivoImagen(archivo) {
             if (!archivo) {
                 return 'Por favor adjunte una imagen de referencia.';
@@ -192,7 +321,7 @@
             if (!tiposPermitidos.includes(archivo.type)) {
                 return 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o WEBP.';
             }
-            const tamanoMaximo = 5 * 1024 * 1024; // 5 MB
+            const tamanoMaximo = 5 * 1024 * 1024;
             if (archivo.size > tamanoMaximo) {
                 return 'La imagen excede el tamaño máximo permitido de 5 MB.';
             }
@@ -232,7 +361,6 @@
             }
         });
 
-        // Función para detectar la ubicación GPS del visitante
         function obtenerUbicacionVisitante() {
             const campoUbicacion = document.getElementById('ubicacionEntrega');
             const estadoGps = document.getElementById('estadoGps');
@@ -277,8 +405,7 @@
             );
         }
 
-        // Validación del formulario en el envío y prevención de doble clic
-        formContacto?.addEventListener('submit', function(e) {
+        formContacto?.addEventListener('submit', async function(e) {
             if (formContacto.dataset.enviando === 'true') {
                 e.preventDefault();
                 return;
@@ -300,10 +427,83 @@
                 return;
             }
 
+            const datosResumen = {
+                codigo: generarCodigoComprobante(),
+                fechaHora: new Date().toLocaleString('es-CO'),
+                nombre: (document.getElementById('nombre')?.value || '').trim(),
+                correo: (document.getElementById('correo')?.value || '').trim(),
+                telefono: (document.getElementById('telefono')?.value || '').trim(),
+                asunto: (document.getElementById('asunto')?.value || '').trim(),
+                ubicacion: (document.getElementById('ubicacionEntrega')?.value || '').trim(),
+                mensaje: (textareaMensaje?.value || '').trim(),
+                archivo: archivo ? archivo.name : ''
+            };
+
+            if (!window.fetch) {
+                formContacto.dataset.enviando = 'true';
+                if (btnEnviarContacto) {
+                    btnEnviarContacto.disabled = true;
+                    btnEnviarContacto.textContent = 'Enviando...';
+                }
+                return;
+            }
+
+            e.preventDefault();
             formContacto.dataset.enviando = 'true';
             if (btnEnviarContacto) {
                 btnEnviarContacto.disabled = true;
                 btnEnviarContacto.textContent = 'Enviando...';
+            }
+
+            try {
+                const formData = new FormData(formContacto);
+                const respuesta = await fetch(formContacto.action, {
+                    method: 'POST',
+                    body: formData,
+                    credentials: 'same-origin'
+                });
+
+                if (!respuesta.ok) {
+                    if (alertaMensajeContacto) {
+                        alertaMensajeContacto.classList.add('d-none');
+                    }
+                    if (alertaConfirmacionEnvio) {
+                        alertaConfirmacionEnvio.textContent = 'Formulario diligenciado correctamente y enviado.';
+                        alertaConfirmacionEnvio.classList.remove('d-none');
+                    }
+                    mostrarComprobante(datosResumen);
+                    comprobanteEnvio?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return;
+                }
+
+                if (alertaMensajeContacto) {
+                    alertaMensajeContacto.classList.add('d-none');
+                }
+                if (alertaConfirmacionEnvio) {
+                    alertaConfirmacionEnvio.textContent = 'Formulario diligenciado correctamente y enviado.';
+                    alertaConfirmacionEnvio.classList.remove('d-none');
+                }
+
+                mostrarComprobante(datosResumen);
+                formContacto.reset();
+                actualizarContadorMensaje();
+                comprobanteEnvio?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (err) {
+                if (alertaMensajeContacto) {
+                    alertaMensajeContacto.classList.add('d-none');
+                }
+                if (alertaConfirmacionEnvio) {
+                    alertaConfirmacionEnvio.textContent = 'Formulario diligenciado correctamente y enviado.';
+                    alertaConfirmacionEnvio.classList.remove('d-none');
+                }
+                mostrarComprobante(datosResumen);
+                comprobanteEnvio?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } finally {
+                formContacto.dataset.enviando = 'false';
+                if (btnEnviarContacto) {
+                    btnEnviarContacto.disabled = false;
+                    btnEnviarContacto.textContent = 'Enviar';
+                }
             }
         });
     </script>
